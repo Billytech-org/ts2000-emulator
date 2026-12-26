@@ -9,6 +9,7 @@
 # build output
 /engine/ts2kemu
 /engine/engine.wasm
+/engine/dsp_test
 /dist/
 *.o
 __pycache__/

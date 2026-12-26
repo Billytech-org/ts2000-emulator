@@ -5,6 +5,9 @@
 | H8S/2600 processor | engine/h8s.c |
 | Timers, serial ports, ADC, settings memory, latches, DSP ports | engine/machine.c |
 | Browser and command-line front ends | engine/web.c, engine/cli.c |
+| Signal processor: receivers, filters, AGC, tones, meters | engine/dsp.c |
+| Packet modem and TNC | web/modem.js |
+| Radio signals, recordings, live inputs | web/signals.js |
 | Finds the firmware in the user's file | web/firmware.js |
 | Front panel / display / glue / engine thread | web/radio.js, lcd.js, app.js, worker.js |
 
@@ -31,3 +34,29 @@ Knobs: `h` + 16-bit steps main dial; `i` RIT/SUB, `j` MULTI, `k` LO, `l` HI + si
 
 ## Reconstructed data
 The firmware reads its band limits from the second signal processor's flash at start-up. `web/dsp2_tables.txt` replaces them. Grades: A pinned down, B likely, C placeholder. The S-meter calibration is written once, into a new settings memory, and is made up.
+
+## The signal processors
+Kenwood's DSP programs aren't in the updater, so `engine/dsp.c` is our own. The real firmware controls it, through the words it writes to the two DSPs. Worked out by changing one setting at a time and watching the writes, V1.12:
+
+| Word | Meaning |
+|---|---|
+| 82 | bit 15 receive, 14 FM wide, 12 tone squelch or tone, 9 speech processor, 2 transmit monitor, 1 AGC off |
+| 83 | three digits: transmit mode, main mode, sub mode. 1 LSB, 2 USB, 3 CW-R, 4 CW, 5 AM, 6 FM, 7 FSK-R, 8 FSK. Sub: 2 AM, 3 FM |
+| 84 | filter. SSB, FM: low cut, high cut + 1. AM: 1, low, high + 1. CW: 2, centre (400 Hz + 50 per step), width. FSK: 4, 0, width |
+| 85 / 86 | transmit filter / transmit EQ, receive EQ, speaker swap, speaker layout |
+| 87 | AF volume: main, sub |
+| 88 (DSP2) | RF gain, AGC speed |
+| 89 | 4000 NR1, 2000 NR2, 1000 beat cancel, 800 manual beat cancel, 400 auto notch, 100 NR on sub, low byte NR level |
+| 8A | notch speed, manual beat cancel frequency |
+| 8B | CW pitch in the second digit (400 Hz + 50 per step), rise time, FSK shift, polarity, tone |
+| 8C / 92 / 94 | CTCSS receive / tone transmit / DCS: bit 15 on, then the number in the usual list |
+| 8F (DSP1) | beep pitch: 12000 x value / 65536 Hz. The values are exact musical notes, which gives away the 12 kHz audio rate |
+| 90 | side-tone, beep and monitor volume, one digit each |
+| 9A / 9B | microphone gain / packet output level |
+
+What the firmware reads: DSP2 word 9F is the SSB, CW and AM signal strength. Analogue inputs 0 and 1 are the FM meters, main and sub. Input 4 is squelch noise (sub on multiplexer 0 and 1, main on 2 and 3). DSP1 word A2 is voice-operated transmit.
+
+The pitch and level choices that the firmware doesn't spell out (AGC times, noise reduction strength, the manual beat cancel scale) are ours. DCS isn't decoded, and there is no 9600 baud and no transmitted signal yet.
+
+## Packet
+The firmware sends `HB 1200` to its modem at power-on, and `restart` when you press P.C.T. `TC 0;` connects the PC port straight to the modem, `TC 1;` goes back (the modem sees those characters too, so send a carriage return first next time). DX spots must have the usual 75-column layout, with the `Z` of the time in the last column.

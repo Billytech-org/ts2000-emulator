@@ -21,11 +21,20 @@ Runs the real main-processor firmware of the Kenwood TS-2000 in your web browser
 | Switch off | Press the power key. It holds long enough for the firmware to save |
 | Control it from other software | "Serial port" in the page (Chrome or Edge, with a virtual COM port pair), or `tools/cat_server.py` |
 
+## Radio in, sound and data out
+
+Press **Turn on sound**, then pick a station under **Tune to**. A practice band of 13 made-up stations is on the air: Morse, voice-like SSB, AM, FM with and without tones, packet and a DX cluster. You can add your own, all at the same time:
+
+* up to four **IQ recordings** (two-channel WAV, 24 kHz to several MHz wide) or **live IQ** from a sound card. Each covers its own piece of spectrum, so the main and sub receivers can listen to different ones;
+* up to three **sound files**, or a **live sound input**, sent as FM, SSB or AM stations.
+
+Sound goes to any output you choose, with main on the left and sub on the right if you set menu 16 that way, and can be recorded. Data goes out of the radio's own PC port: radio commands, or decoded packets as text or KISS ("Talk to the packet modem").
+
 ## What works, and what doesn't
 
-Works: all 55 keys and 11 knobs, both displays, menus, memories, satellite mode, split, scanning, tones, transmit state, the S-meter, PC commands and the built-in Morse keyer (with sound).
+Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, squelch, CTCSS, S-meters, satellite mode, scanning, 1200 baud packet receive, packet cluster tune, PC commands and the Morse keyer.
 
-Doesn't: there is no receiver audio and no radio signal. The signal processors, the packet modem and the front-panel processor have their own programs, which Kenwood's updater doesn't contain, so small stand-ins answer for them. The band limits are a reconstruction. Nothing has been checked against a real radio yet.
+Doesn't yet: transmitted signals (the radio goes to transmit, but nothing comes out), 9600 baud, DCS, and direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
 Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.07 and 1.11 are recognised by Kenwood's published checksums but haven't been tried.
 
@@ -38,6 +47,9 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     make -C engine                   # optional: native engine, needs a C compiler
     node tools/import.mjs TS2K_112.zip local/     # -> local/ts2k_112.bin, for the tools and tests
     python3 tests/run_tests.py       # regression tests
+    make -C engine dsp_test && engine/dsp_test      # signal processor, measured
+    node tests/modem.mjs             # packet modem
+    python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
     python3 tools/cat_server.py      # the radio without a screen, PC commands on 127.0.0.1:4532
     tools/release_check.py           # run before publishing anything
 

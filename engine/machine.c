@@ -13,7 +13,7 @@ u8 rom[0x40000], ram[0x4000], hiram[64]; static u8 io[0x800];
 #define IO(a) io[(a)&0x7ff]
 #define IO16(a) (IO(a)<<8|IO((a)+1))
 u8 pin_in[16]; u16 adc_in[4][8]; u8 latch_out[5], latch_in[2]; u8 eeprom[16384]; int ee_dirty;
-u16 dspmem[2][65536]; int trace_io, trace_hpi; u64 irq_count[256]; TxFn sci_tx, latch_cb;
+u16 dspmem[2][65536]; int trace_io, trace_hpi; u64 irq_count[256]; TxFn sci_tx, latch_cb; void (*beep_cb)(void);
 int machine_stop; int hw_irq(void);
 /* payload length of a message to the panel CPU. A value may itself be 0D, so messages cannot be cut at the first 0D. -1: text, ends at 0D */
 int panel_len(const u8*m){ switch(m[0]){ case 0x10: case 0x11: return 0; case 0x3f: case 0x8f: return 4; case 0x3c: case 0x8c: case 0x3e: case 0x53: case 0x56: case 0x71: case 0x7a: case 0xc0: return 2; case 0x7f: return 8; case 0x3d: case 0x8d: return 9; case 0x62: return m[1]==0xff?1:8; case 0x78: return -1; }
@@ -48,7 +48,7 @@ int dsp2_load_tables(const char*fn){ FILE*f=fopen(fn,"r"); if(!f)return 0; char 
 #endif
 static void dsp_boot(void){ dspmem[0][0x63]=dspmem[1][0x63]=0x3120; dspmem[0][0x62]=0x6769; dspmem[1][0x62]=0x7904; }
 static u16 hpi_rw(int n,int cn,int rd,u16 v){ if(cn==0){ if(!rd)hpi[n].c=v; return hpi[n].c|8; } if(cn==2){ if(!rd)hpi[n].a=v; return hpi[n].a; }
-  if(cn==1&&!rd) hpi[n].a++; if(!rd){ dspmem[n][hpi[n].a]=v; if(trace_hpi) TRACE("[%.6f] DSP%d[%04x]=%04x pc=%05x\n",(double)cpu.cyc/CLK,n+1,hpi[n].a,v,cpu.pc); return v; }
+  if(cn==1&&!rd) hpi[n].a++; if(!rd){ dspmem[n][hpi[n].a]=v; if(n==0&&hpi[n].a==0x8f&&beep_cb)beep_cb(); if(trace_hpi) TRACE("[%.6f] DSP%d[%04x]=%04x pc=%05x\n",(double)cpu.cyc/CLK,n+1,hpi[n].a,v,cpu.pc); return v; }
   v=dspmem[n][hpi[n].a]; if(trace_hpi>1) TRACE("[%.6f] rd DSP%d[%04x]=%04x pc=%05x\n",(double)cpu.cyc/CLK,n+1,hpi[n].a,v,cpu.pc); if(cn==1)hpi[n].a++; return v; }
 static u8 ext_rd(u32 a){ int n=a>>21; if(n==1||n==2){ static u16 l[2]; int cn=a>>1&3; if(!(a&1)) l[n-1]=hpi_rw(n-1,cn,1,0), hpi[n-1].d=l[n-1]; return a&1?l[n-1]:l[n-1]>>8; }
   if(a==0x800001)return latch_in[0]; if(a==0x800002)return latch_in[1]; return 0xff; }

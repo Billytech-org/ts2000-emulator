@@ -10,6 +10,7 @@ extern int machine_stop; void hw_poke(void);
 void sci_rx(int ch, const u8 *p, int n);  /* queue bytes toward the H8S */
 int  sci_rx_pending(int ch);
 extern TxFn sci_tx, latch_cb; /* latch_cb(latch, new value) */
+extern void (*beep_cb)(void);              /* the firmware asked DSP1 for a beep */
 void board_defaults(void);                 /* idle levels of pins, analogue inputs and straps */
 int panel_len(const u8*msg);               /* payload bytes of a panel message, -1 = until 0D */
                        /* byte completed by the H8S */

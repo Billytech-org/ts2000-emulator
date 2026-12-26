@@ -15,7 +15,7 @@ with P() as p:
     def ok(n,v): R.append(v); print('PASS' if v else 'FAIL',n)
     for k in 'F;>=F': click(k)
     ok('direct entry 143.000 by clicks',pan(0x3f)==[0x08,0x86,0x01,0xc0]); print(pan(0x3f))
-    g.evaluate("EMU.catSend('FA00014195000;');$('#sig').value=640;sig()"); g.wait_for_timeout(500); click('8'); click('A'); click('7'); g.wait_for_timeout(500); shot('p1.png'); ok('NR, NB, AT lit',pan(0x33)[0]&1 and pan(0x38)[0]&0x48==0x48)
+    g.evaluate("EMU.catSend('FA00014195000;')"); g.wait_for_timeout(500); click('8'); click('A'); click('7'); g.wait_for_timeout(500); shot('p1.png'); ok('NR, NB, AT lit',pan(0x33)[0]&1 and pan(0x38)[0]&0x48==0x48)
     click('7','right'); ok('right-click AT = antenna 2',pan(0x38)[0]&2==2); click('func'); click('7'); ok('FUNC then AT = antenna 1',pan(0x38)[0]&1==1)
     click('Q'); g.wait_for_timeout(200); x,y=g.evaluate("(()=>{const b=document.querySelector('[data-n=multi]').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()"); g.mouse.move(x,y)
     for _ in range(13): g.mouse.wheel(0,-100); g.wait_for_timeout(40)

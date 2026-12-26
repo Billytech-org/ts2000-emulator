@@ -54,16 +54,16 @@ const num=(p,i,c)=>{ const s=SEG[c]||''; for(const k of 'abcdefg') set(p+i+k,s.i
 const dots=(k,s,n)=>{ s=s.toUpperCase(); for(let c=0;c<n;c++){ const g=F5[s[c]]||F5[' ']; for(let i=0;i<5;i++){ const v=parseInt(g.substr(i*2,2),16); for(let j=0;j<7;j++) set(`${k}${c*5+i}_${j}`,v>>j&1); } } };
 function freq(p,dot,f,raw){ let d=Array(9).fill(' '); if(raw) d=[...raw.padEnd(9)].slice(0,9); else if(f){ const s=String(Math.floor(f/10)).padStart(9,'0'); let lead=true; for(let i=0;i<9;i++){ if(s[i]!=='0'||i>=3) lead=false; d[i]=lead?' ':s[i]; } }
   d.forEach((c,i)=>num(p,i,c)); const any=!!f||!!raw; set(dot+'0',!raw&&f>=1e9); set(dot+'3',any); set(dot+'6',any); }
-const scroll=(s,n)=>{ if(s.length<=n) return s; const t=s+'   ',o=Math.floor(tick/4)%t.length; return (t+t).substr(o,n); };
+let was='',t0=0; const scroll=(s,n)=>{ if(s!==was){ was=s; t0=tick; } if(s.length<=n) return s; const t=s+'   ',o=Math.max(0,Math.floor((tick-t0)/8)%(t.length+12)-12); return (t+t).substr(o,n); };
 // P: {code: Uint8Array}, st: {on, func}
 function draw(P,st){ tick++; const b=(k,i=0)=>P[k]&&P[k].length>i?P[k][i]:0, w=k=>P[k]&&P[k].length>3?((P[k][0]<<24|P[k][1]<<16|P[k][2]<<8|P[k][3])>>>0):0, s=(k,o=0)=>P[k]?String.fromCharCode(...P[k].subarray(o)).replace(/[^\x20-\x7e]/g,' '):'';
   const A=st.on; const S=(i,v)=>set(i,A&&v);
   const f=w(0x3f),g=w(0x8f),sat=b(0x35)===3,menu=A&&b(0x66)===12,mem=b(0x35)===4,x51=b(0x51),x52=b(0x52),x30=b(0x30),x31=b(0x31),x32=b(0x32),x33=b(0x33),x34=b(0x34),x37=b(0x37),x38=b(0x38),x39=b(0x39),x80=b(0x80),x81=b(0x81),tx=x51&12,ent=P[0x3d]&&st.entry;
   S('scale',1); const mv=Math.round(b(0x53)*30/16),nv=Math.round(b(0x53,1)*30/16),pk=x39&3; for(let i=0;i<30;i++){ S('m'+i,i<mv); S('n'+i,tx&&i<nv); } S('alc',tx&&pk===1); S('swr',tx&&pk===3); S('comp',tx&&pk===2); S('filt',b(0x65));
   S('at',x38&8); S('attx',x38&8); S('atrx',x38&32); S('ant',x38&3); S('ant1',x38&1); S('ant2',x38&2); S('auto',x38&128); S('ext',0);
-  S('mhz',x37&1); S('alt',0); S('fine',x37&2); S('pc',st.pc); S('pct',st.pct); S('pkt',x37&16);
+  S('mhz',x37&1); S('alt',0); S('fine',x37&2); S('pc',st.pc); const dx=b(0x67)===13; S('pct',dx); S('pkt',x37&16);
   const ch=s(0x3c),cn=x30&4?b(0x3e)<<8|b(0x3e,1):-1; S('mch',cn>=0||ch.trim()); S('mc1',cn>=100&&cn<200); S('mc2',cn>=200); let m2=cn>=0?String(cn%100).padStart(2,'0'):ch; num('mc','a',A?m2[0]:' '); num('mc','b',A?m2[1]:' ');
-  S('ptt',x32&1); S('ctrl',x32&2); S('sptt',x32&4); S('sctrl',x32&8); S('att',x30&2); S('pre',x30&1); S('satt',x80&2); S('spre',x80&1); S('tnc',0); S('stnc',x80&8);
+  S('ptt',x32&1); S('ctrl',x32&2); S('sptt',x32&4); S('sctrl',x32&8); S('att',x30&2); S('pre',x30&1); S('satt',x80&2); S('spre',x80&1); S('tnc',!(x80&8)&&P[0x80]); S('stnc',x80&8);
   for(const [p,v] of [['',x31],['s',x81]]){ S(p+'t',v&1); S(p+'ct',(v&3)===3); S(p+'dcs',v&4); S(p+'plus',v&16); S(p+'minus',v&32); S(p+'rev',0); }
   S('nr',x33&3); S('nr1',x33&1); S('nr2',x33&2); S('snr',x33&4); S('snr1',x33&4); S('bc',x33&8); S('mbc',x33&16); S('an',x33&128); S('agc',x34&1); S('rit',x34&4); S('xit',x34&8); S('flk',x34&16); S('alk',x34&32); S('lock',x34&48); S('trace',sat&&x34&64); S('trr',sat&&x34&128);
   S('nb',x38&64); S('eq',0); S('eqt',0); S('eqr',0); S('star',0); S('satl',sat);
@@ -75,6 +75,7 @@ function draw(P,st){ tick++; const b=(k,i=0)=>P[k]&&P[k].length>i?P[k][i]:0, w=k
   let L='',R=''; if(A){ const md=P[0x6c]?MODE[b(0x6c)]||'':'',sm=P[0xbc]?MODE[b(0xbc)]||'':'',nm=P[0x62]&&P[0x62].length>4?s(0x62,1).trim():''; L=f?md.padEnd(4)+(nm?' '+nm:''):''; R=g?sm:'';
     if(b(0x6f)) R='SCAN'; const sel=b(0x66),lv=b(0x67),v=b(0x6e);
     if(menu){ const n=b(0xc0),u=b(0xc0,1),c=b(0xc1); L=`${String(n).padStart(2,'0')}${u?String.fromCharCode(64+u):' '}  ${SUBS.has(n)&&!u?'-':ONOFF.has(n)&&!u?(c?'ON':'OFF'):c}`; R=scroll(SUBS.has(n)&&!u?'PUSH SUB':MENU[n]||'MENU',NM); }
+    else if(dx) R=P[0x76]?scroll((s(0x76).trim()+'  '+s(0x77).replace(/\s+/g,' ').trim()),NM):'';
     else if(lv&&LEVEL[lv]){ R=LEVEL[lv]+' '+(lv===9?v/2:lv===8?v+10:lv===10||lv===11?(v?v*(lv===10?150:50):'FULL'):v); } else if(sel===6){ R='OFFSET '+((b(0x71)<<8|b(0x71,1))*.05).toFixed(2); } else if(sel===7) R='MEMORY IN'; else if(SEL[sel]) R=SEL[sel]+' '+v; else if(b(0x65)) R='DSP FILTER'; }
   if(A&&st.msg){ L=st.msg; R=''; }
   dots('x',L,NM); dots('y',R,NM); }
