@@ -1,0 +1,14 @@
+# Anything Kenwood: users supply their own, it never enters this repository
+/local/
+/firmware/
+*.exe
+*.zip
+*.cab
+*.hdr
+*.bin
+# build output
+/engine/ts2kemu
+/engine/engine.wasm
+/dist/
+*.o
+__pycache__/

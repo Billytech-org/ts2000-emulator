@@ -1,0 +1,38 @@
+/* ts2kemu - command driven front end.  usage: ts2kemu ROM [-e eeprom.bin] < script
+   script: run SEC | press-power | pin PORT BIT V | adc MUX CH VAL | tx CH TEXT | txh CH HEX.. | peek ADDR N | poke ADDR HEX.. |
+           latch N VAL | trace io|hpi|sci N | regs | irqs | save FILE | dsp N ADDR CNT | dspw N ADDR VAL | echo TEXT */
+#include "machine.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static int tsci=0, bad;
+static double now(void){ return (double)cpu.cyc/CLK; }
+void illegal(u32 pc,u16 op){ printf("[%.6f] ILLEGAL %04x at %06x\n",now(),op,pc); bad=machine_stop=1; }
+static u8 line[4][512]; static int ln[4];
+static void flushl(int c){ if(!ln[c])return; printf("[%.6f] SCI%d>",now(),c); for(int i=0;i<ln[c];i++)printf(" %02x",line[c][i]); printf("  |"); for(int i=0;i<ln[c];i++)putchar(line[c][i]>=32&&line[c][i]<127?line[c][i]:'.'); puts("|"); ln[c]=0; }
+static void tx(int c,u8 b){ if(!(tsci>>c&1))return; line[c][ln[c]++]=b; if(c==0&&b==13){ int n=panel_len(line[0]); if(n>=0&&ln[0]<n+2)return; } if(b==13||(c>=2&&b==';')||ln[c]>=500)flushl(c); }
+static void run(double s){ if(!bad)machine_run(cpu.cyc+(u64)(s*CLK)); }
+int main(int ac,char**av){ FILE*f=fopen(av[1],"rb"); if(!f||fread(rom,1,0x40000,f)!=0x40000){fprintf(stderr,"rom?\n");return 1;} fclose(f); memset(eeprom,0xff,sizeof eeprom);
+  for(int i=2;i+1<ac;i++) if(!strcmp(av[i],"-e")){ if((f=fopen(av[++i],"rb"))){ if(fread(eeprom,1,16384,f)!=16384)fprintf(stderr,"short eeprom\n"); fclose(f);} }
+  { const char*t=getenv("TS2K_DSP2"); char p[1024]; if(!t){ snprintf(p,sizeof p,"%s",av[0]); char*s=strrchr(p,'/'); strcpy(s?s+1:p,"data/dsp2_tables.txt"); t=p; } int n=dsp2_load_tables(t); fprintf(stderr,"DSP2 tables: %d from %s\n",n,t); }
+  setvbuf(stdout,0,_IOLBF,0); board_defaults(); sci_tx=tx; hw_reset();
+  char l[8192]; while(fgets(l,sizeof l,stdin)&&!bad){ char*c=strtok(l," \n"),*a; if(!c||*c=='#')continue;
+#define A (a=strtok(0," \n"),a?a:"0")
+#define H strtoul(A,0,16)
+    if(!strcmp(c,"run"))run(atof(A)); else if(!strcmp(c,"press-power")){ set_pin(P1,4,0); run(0.3); set_pin(P1,4,1); }
+    else if(!strcmp(c,"pin")){ char*p=A; int n=*p>='A'?(*p=='G'?0:*p-'A'+10):atoi(p); int b=atoi(A); set_pin(n,b,atoi(A)); }
+    else if(!strcmp(c,"adc")){ int m=atoi(A),h=atoi(A); adc_in[m&3][h&7]=atoi(A); }
+    else if(!strcmp(c,"tx")){ int h=atoi(A); a=strtok(0,"\n"); if(a)sci_rx(h,(u8*)a,strlen(a)); }
+    else if(!strcmp(c,"txh")){ int h=atoi(A); while((a=strtok(0," \n"))){ u8 b=strtoul(a,0,16); sci_rx(h,&b,1);} }
+    else if(!strcmp(c,"peek")){ u32 x=H; int n=H; printf("%06x:",x); while(n--)printf(" %02x",rd8(x++)); puts(""); }
+    else if(!strcmp(c,"poke")){ u32 x=H; while((a=strtok(0," \n")))wr8(x++,strtoul(a,0,16)); }
+    else if(!strcmp(c,"latch")){ int n=atoi(A); latch_in[n&1]=H; }
+    else if(!strcmp(c,"trace")){ char*k=A; int v=atoi(A); if(!strcmp(k,"io"))trace_io=v; else if(!strcmp(k,"hpi"))trace_hpi=v; else tsci=v; }
+    else if(!strcmp(c,"regs")){ printf("[%.6f] pc=%06x ccr=%02x exr=%02x sleep=%d",now(),cpu.pc,cpu.ccr,cpu.exr,cpu.sleeping); for(int i=0;i<8;i++)printf(" er%d=%08x",i,cpu.er[i]); puts(""); }
+    else if(!strcmp(c,"irqs")){ for(int i=0;i<256;i++)if(irq_count[i])printf(" v%d:%llu",i,(unsigned long long)irq_count[i]); puts(""); }
+    else if(!strcmp(c,"save")){ f=fopen(A,"wb"); fwrite(eeprom,1,16384,f); fclose(f); }
+    else if(!strcmp(c,"dsp")){ int n=atoi(A)-1; u32 x=H; int k=H; printf("DSP%d %04x:",n+1,x); while(k--)printf(" %04x",dspmem[n&1][x++&0xffff]); puts(""); }
+    else if(!strcmp(c,"dspw")){ int n=atoi(A)-1; u32 x=H; dspmem[n&1][x&0xffff]=H; }
+    else if(!strcmp(c,"watch")){ extern u32 watch_lo,watch_hi; extern int watch_n; watch_lo=H; watch_hi=watch_lo+H-1; watch_n=40; }
+    else if(!strcmp(c,"echo")){ a=strtok(0,"\n"); puts(a?a:""); } else printf("? %s\n",c); }
+  for(int i=0;i<4;i++)flushl(i); return bad; }
