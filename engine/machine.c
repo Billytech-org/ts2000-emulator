@@ -22,6 +22,10 @@ u8 io_get(u32 a){ return IO(a); }
 /* ---- ports ---- */
 static const u16 DRA[16]={0xff0f,0xff00,0,0xff02,0,0,0,0xff06,0,0,0xff09,0xff0a,0xff0b,0xff0c,0xff0d,0xff0e};
 static const u16 DDRA[16]={0xfe3f,0xfe30,0,0xfe32,0,0,0,0xfe36,0,0,0xfe39,0xfe3a,0xfe3b,0xfe3c,0xfe3d,0xfe3e};
+/* ---- 8-channel voltage outputs (power, ALC): clock P1.5, data P1.3, select = output latch 2 bit 3, 12 bits per word ---- */
+u16 dac_word; u8 dac[16];   /* by the word's top four bits; 8 = transmit power */ static u16 dsh; static int dck;
+static void dac_update(void){ u8 p=io[0x700]; int ck=p>>5&1; if(ck&&!dck&&!(latch_out[2]&8))dsh=dsh<<1|(p>>3&1); dck=ck; }
+static void dac_load(void){ dac_word=dsh&0xfff; dac[dac_word>>8]=dac_word; }
 static u8 port_pins(int p){ u8 d=DDRA[p]?IO(DDRA[p]):0, o=DRA[p]?IO(DRA[p]):0; return (o&d)|(pin_in[p]&~d); }
 static u8 irqflag_lvl; /* unused bits for level IRQs */
 static void irq_edge(int n,int old,int nw){ int s=(IO16(0xfe12)>>(2*n))&3; if(s==1&&old&&!nw||s==2&&!old&&nw||s==3&&old!=nw) IO(0xfe15)|=1<<n; }
@@ -53,7 +57,7 @@ static u16 hpi_rw(int n,int cn,int rd,u16 v){ if(cn==0){ if(!rd)hpi[n].c=v; retu
 static u8 ext_rd(u32 a){ int n=a>>21; if(n==1||n==2){ static u16 l[2]; int cn=a>>1&3; if(!(a&1)) l[n-1]=hpi_rw(n-1,cn,1,0), hpi[n-1].d=l[n-1]; return a&1?l[n-1]:l[n-1]>>8; }
   if(a==0x800001)return latch_in[0]; if(a==0x800002)return latch_in[1]; return 0xff; }
 static void ext_wr(u32 a,u8 v){ int n=a>>21; if(n==1||n==2){ if(!(a&1)) hpi[n-1].hi=v; else hpi_rw(n-1,a>>1&3,0,hpi[n-1].hi<<8|v); return; }
-  if((a&0xffff00)==0xa00000){ for(int i=0;i<5;i++) if(a>>i&1){ if(trace_io&&latch_out[i]!=v) TRACE("[%.6f] LATCH%d %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,i,latch_out[i],v,cpu.pc); if(latch_cb&&latch_out[i]!=v)latch_cb(i,v); latch_out[i]=v; } } }
+  if((a&0xffff00)==0xa00000){ for(int i=0;i<5;i++) if(a>>i&1){ if(trace_io&&latch_out[i]!=v) TRACE("[%.6f] LATCH%d %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,i,latch_out[i],v,cpu.pc); if(latch_cb&&latch_out[i]!=v)latch_cb(i,v); if(i==2&&(v&8)&&!(latch_out[2]&8)){ dac_load(); TRACE("[%.6f] DAC %03x\n",(double)cpu.cyc/CLK,dac_word); } latch_out[i]=v; } } }
 /* ---- SCI ---- */
 static const u16 SCB[4]={0xff78,0xff80,0xff88,0xfdd0};
 static struct { u8 q[8192]; int h,t; s32 rxc,txc; u8 sh; int busy; } sci[4];
@@ -134,6 +138,7 @@ static void io_wr(u32 a,u8 v){ a&=0xffff; sync(); hw_poke(); u8 o=IO(a); if(a>=0
   if(a==0xff98){ IO(a)=(o&v&0x80)|(v&0x7f); if((v&0x20)&&!(o&0x20))adct=266; return; }
   IO(a)=v;
   if(a==0xfde5) intm2=(v>>4&3)==2;
+  if(a==0xff00) dac_update();
   if(a==0xff06||a==0xff0d){ ee_update(); if(a==0xff0d&&(v&4)&&!(o&4)) dsp_boot(); }
   if(trace_io>1&&o!=v&&((a>=0xff00&&a<=0xff0f)||(a>=0xfe30&&a<=0xfe3f))) TRACE("[%.6f] IO %04x %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,a,o,v,cpu.pc); }
 u8 rd8(u32 a){ if(a<0x40000)return rom[a]; if(a>=0xffb000&&a<0xffefc0)return ram[a-0xffb000]; cpu.cyc++; if(a>=0xffffc0)return hiram[a&63]; if(a>=0xfff800)return io_rd(a); cpu.cyc+=2; return ext_rd(a); }

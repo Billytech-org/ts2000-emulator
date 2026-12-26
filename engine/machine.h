@@ -18,7 +18,7 @@ extern u8 pin_in[16];                      /* external level per port (1..G -> 1
 extern u16 adc_in[4][8];                   /* [mux ADC2:ADC1][channel] 10-bit */
 extern u8 latch_out[5], latch_in[2];
 extern u8 eeprom[16384]; extern int ee_dirty;
-extern u16 dspmem[2][65536];
+extern u16 dspmem[2][65536]; extern u8 dac[16];
 extern u8 ram[0x4000], hiram[64];
 extern int trace_io, trace_hpi;
 extern u64 irq_count[256];

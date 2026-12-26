@@ -52,11 +52,19 @@ Kenwood's DSP programs aren't in the updater, so `engine/dsp.c` is our own. The 
 | 8C / 92 / 94 | CTCSS receive / tone transmit / DCS: bit 15 on, then the number in the usual list |
 | 8F (DSP1) | beep pitch: 12000 x value / 65536 Hz. The values are exact musical notes, which gives away the 12 kHz audio rate |
 | 90 | side-tone, beep and monitor volume, one digit each |
-| 9A / 9B | microphone gain / packet output level |
+| 9A / 9B | microphone gain, 0-100; in FM bit 9 is set and the low bits are menu 41 (low, mid, high) / packet output level |
 
 What the firmware reads: DSP2 word 9F is the SSB, CW and AM signal strength. Analogue inputs 0 and 1 are the FM meters, main and sub. Input 4 is squelch noise (sub on multiplexer 0 and 1, main on 2 and 3). DSP1 word A2 is voice-operated transmit.
 
-The pitch and level choices that the firmware doesn't spell out (AGC times, noise reduction strength, the manual beat cancel scale) are ours. DCS isn't decoded, and there is no 9600 baud and no transmitted signal yet.
+The pitch and level choices that the firmware doesn't spell out (AGC times, noise reduction strength, the manual beat cancel scale) are ours. There is no 9600 baud yet.
+
+## Transmit
+* Output latch 4 is the transmit switch, two bits a band: 01 send and 02 receive for HF and 50 MHz, 04 and 08 for 144, 10 and 20 for 430. If a receive bit stays on while a send bit is on, the sub band is transmitting. Morse is keyed here too.
+* Microphone PTT is pin P9.6 (low = talk), a second PTT is P9.7. The packet modem's transmit line is input latch 0, bit 1.
+* While sending, the main frequency on the display is the true transmit frequency, with split, XIT and repeater shift already applied.
+* Power is a 12-bit serial word to a DAC (clock P1.5, data P1.3, select latch 2 bit 3): address 8, then 7F, 64, 46, 2D, 23 for 100, 50, 25, 10 and 5 W on HF. Those five bytes are at 3F58 in the settings memory.
+* The power meter is analogue input 2. The voltages for each power step are words at 3F90 (HF), 3F9A (144), 3FA4 (430) and 3FAE (1.2 GHz), highest power first. A new settings memory has none, so we write made-up ones.
+* Emulators in other tabs exchange 24 kHz IQ over a BroadcastChannel. The listener buffers a fifth of a second.
 
 ## Packet
 The firmware sends `HB 1200` to its modem at power-on, and `restart` when you press P.C.T. `TC 0;` connects the PC port straight to the modem, `TC 1;` goes back (the modem sees those characters too, so send a carriage return first next time). DX spots must have the usual 75-column layout, with the `Z` of the time in the last column.

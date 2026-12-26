@@ -6,7 +6,8 @@
 static u8 out[65536]; static int no; static u32 ev[4096][3]; static int ne; static u32 bad; static int key; static float au[2400],rw[2400];
 void illegal(u32 pc,u16 op){ (void)op; bad=pc|0x80000000u; machine_stop=1; }
 static void tx(int c,u8 b){ if(no<65534){ out[no++]=c; out[no++]=b; } }
-static void lt(int n,u8 v){ if(n==4)key=v&1; if(n==4&&ne<4096){ ev[ne][0]=(u32)(cpu.cyc/22); ev[ne][1]=n; ev[ne++][2]=v; } }   /* latch 4: transmit keying. time in ~microseconds */
+static void lt(int n,u8 v){ if(n==4)key=v&0x15?v&0x2a?2:1:0;   /* transmit bits: 01 HF and 50, 04 144, 10 430 MHz; receive bits 02, 08, 20. Main still receiving = the sub band sends */
+  if(n==4&&ne<4096){ ev[ne][0]=(u32)(cpu.cyc/22); ev[ne][1]=n; ev[ne++][2]=v; } }   /* latch 4: transmit keying. time in ~microseconds */
 u8* X(e_rom)(void){return rom;} u8* X(e_ee)(void){return eeprom;} u16* X(e_dsp2)(void){return dspmem[1];} u8* X(e_out)(void){return out;} u32* X(e_ev)(void){return &ev[0][0];}
 int X(e_nout)(void){int n=no;no=0;return n;} int X(e_nev)(void){int n=ne;ne=0;return n;} u32 X(e_bad)(void){return bad;} int X(e_dirty)(void){int d=ee_dirty;ee_dirty=0;return d;}
 u32 X(e_us)(void){return (u32)(cpu.cyc/22);}
@@ -18,9 +19,12 @@ void X(e_rx)(int c,int b){ u8 x=b; sci_rx(c,&x,1); }
 int X(e_rxn)(int c){ return sci_rx_pending(c); }
 u32 X(e_peek)(u32 a){ return rd8(a); }
 void X(e_run)(u32 us){ if(!bad) machine_run(cpu.cyc+(u64)us*CLK/1000000); }
-/* signals: run the radio and its signal processor side by side in 5 ms steps. fm, fs: receive frequencies in Hz (0 = unchanged). flags: 1 main open, 2 sub open, 4 main sends, 8 sub sends, 16 CW */
+/* signals: run the radio and its signal processor side by side in 5 ms steps. fm, fs: receive frequencies in Hz (0 = unchanged). flags: 1 main open, 2 sub open, 8 the sub band has the transmitter, 16 CW, 32 radio is off */
+int X(e_txon)(void){ return key; }
+static double txf; void X(e_txf)(double f){ txf=f; } float* X(e_txiq)(void){ return dsp_txiq; } float* X(e_voice)(void){ return dsp_voice(); } void X(e_voice_wr)(u32 w){ dsp_voice_wr(w); } float* X(e_packet)(void){ return dsp_packet(); } void X(e_packet_wr)(u32 w){ dsp_packet_wr(w); } u32 X(e_packet_left)(void){ return dsp_packet_left(); }
+void X(e_latch)(int n,int bit,int v){ if(v)latch_in[n&1]|=1<<bit; else latch_in[n&1]&=~(1<<bit); }
 float* X(e_audio)(void){return au;} float* X(e_raw)(void){return rw;}
-void X(e_step)(double fm,double fs,int fl){ if(!bad) machine_run(cpu.cyc+CLK/200); dsp_control(fm,fs,fl&1,fl>>1&1,fl>>2&3,key&&(fl&16)); dsp_run(60,au,rw); }
+void X(e_step)(double fm,double fs,int fl){ if(!bad) machine_run(cpu.cyc+CLK/200); int on=key&&!(fl&32), t=on?key==2||(fl&8)?2:1:0; dsp_tx(txf,t); dsp_control(fm,fs,fl&1,fl>>1&1,t,key!=0&&(fl&16)); dsp_run(60,au,rw); }
 void X(e_noise)(float d){ dsp_noise(d); } float X(e_info)(int k){ return dsp_info(k); }
 float* X(e_stream)(int i,int rate,int len,int live,double fc,float g){ return dsp_stream(i,rate,len,live,fc,g); } void X(e_stream_set)(int i,double fc,float g,int on){ dsp_stream_set(i,fc,g,on); } void X(e_stream_seek)(int i,u32 p){ dsp_stream_seek(i,p); } u32 X(e_stream_pos)(int i){ return dsp_stream_pos(i); }
 float* X(e_station)(int i,int mode,double f,float dbm,float tone,int len,int live){ return dsp_station(i,mode,f,dbm,tone,len,live); } void X(e_station_wr)(int i,u32 w){ dsp_station_wr(i,w); }

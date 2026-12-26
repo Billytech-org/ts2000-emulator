@@ -36,11 +36,21 @@ Press **Turn on sound**, then pick a station under **Tune to**. A practice band 
 
 Sound goes to any output you choose, with main on the left and sub on the right if you set menu 16 that way, and can be recorded. Data goes out of the radio's own PC port: radio commands, or decoded packets as text or KISS ("Talk to the packet modem").
 
+## Transmit
+
+Hold **Hold to talk** or the space bar, or press SEND. The voice is a test tone, made-up speech, a sound file or your microphone. The firmware decides the rest: mode, frequency, split, repeater shift, power, tones, DCS, narrow or wide, transmit filter and speech processor.
+
+* **Share the air:** open the emulator in two tabs and the radios hear each other, on any frequency and in any mode. This works on the web page, not with saved copies of the file. Both tabs keep their settings in the same place, so the last one you switch off wins.
+* **Record what it sends** saves an IQ recording that you can load back into the emulator or into SDR software.
+* **Packet:** talk to the modem, set `MYCALL`, then `CONV` and type. `UNPROTO APRS VIA WIDE1-1`, `BTEXT` and `BEACON EVERY 6` (a minute) work too, and so does KISS.
+
+Nothing reaches a real antenna: it is all numbers inside your browser.
+
 ## What works, and what doesn't
 
-Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, squelch, CTCSS, S-meters, satellite mode, scanning, 1200 baud packet receive, packet cluster tune, PC commands and the Morse keyer.
+Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, scanning, 1200 baud packet both ways, packet cluster tune, PC commands and the Morse keyer.
 
-Doesn't yet: transmitted signals (the radio goes to transmit, but nothing comes out), 9600 baud, DCS, and direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
+Doesn't yet: 9600 baud, connected-mode packet, and direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
 Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.07 and 1.11 are recognised by Kenwood's published checksums but haven't been tried.
 
@@ -56,6 +66,7 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     make -C engine dsp_test && engine/dsp_test      # signal processor, measured
     node tests/modem.mjs             # packet modem
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
+    python3 tests/air_test.py TS2K_112.zip OUTDIR        # two radios talking to each other
     python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser
     python3 tests/theme_test.py OUTDIR [TS2K_112.zip] # themes and own colours
     sh windows/build.sh && sh windows/test_wine.sh    # Windows installer (needs makensis, Wine for the test)
