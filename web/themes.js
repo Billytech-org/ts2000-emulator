@@ -19,6 +19,7 @@ const seen=new Map(), KEY='ts2000-theme';
 function v(g,hex){ hex=hex.toLowerCase(); const n=`--${g}-${hex.slice(1)}`; seen.set(n,[g,hex]); return `var(${n},${hex})`; }
 // SVG presentation attributes cannot hold var(): move such colours into one style attribute per element
 const attr=s=>s.replace(/<[a-zA-Z][^>]*>/g,t=>{ const p=[]; t=t.replace(/\s(fill|stroke|stop-color)="(var\([^"]*\))"/g,(_,k,x)=>{ p.push(k+':'+x); return ''; }); return p.length?t.replace(/^<([a-zA-Z]+)/,`<$1 style="${p.join(';')}"`):t; });
+for(const h of ['#3a3f45','#16181b','#0b0c0e']) v('page',h);   // the page background in style.css
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)), hx=a=>'#'+a.map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');
 // keep the lightness step between `hex` and the base: towards white or black by the same share of the way
 function derive(hex,base,want){ const a=rgb(hex),b=rgb(base),w=rgb(want),la=(a[0]+a[1]+a[2])/3,lb=(b[0]+b[1]+b[2])/3;

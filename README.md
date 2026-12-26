@@ -21,6 +21,12 @@ Runs the real main-processor firmware of the Kenwood TS-2000 in your web browser
 | Switch off | Press the power key. It holds long enough for the firmware to save |
 | Control it from other software | "Serial port" in the page (Chrome or Edge, with a virtual COM port pair), or `tools/cat_server.py` |
 
+## Looks and Windows
+
+The radio is drawn like the real one. Beside the status line you can choose another look: FrankenVerter, Night red, Olive, Sand, Arctic white or Rescue orange. **Colours** lets you set your own: body, front, keys, legends, metal trim, knob marks, model name, satellite keys, display light and ink, and the page. Your choice is kept in this browser and changes only the colours, so the running radio isn't disturbed. "Like the radio" sets nothing, so it looks exactly as before.
+
+On Windows you can install it as a program: `ts2000-emulator-setup-VERSION.exe` from the releases installs it for your user account (no administrator rights) and opens it in a Microsoft Edge app window. It is the same page and makes no network connections. Uninstall it under Settings > Apps.
+
 ## Radio in, sound and data out
 
 Press **Turn on sound**, then pick a station under **Tune to**. A practice band of 13 made-up stations is on the air: Morse, voice-like SSB, AM, FM with and without tones, packet and a DX cluster. You can add your own, all at the same time:
@@ -50,6 +56,9 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     make -C engine dsp_test && engine/dsp_test      # signal processor, measured
     node tests/modem.mjs             # packet modem
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
+    python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser
+    python3 tests/theme_test.py OUTDIR [TS2K_112.zip] # themes and own colours
+    sh windows/build.sh && sh windows/test_wine.sh    # Windows installer (needs makensis, Wine for the test)
     python3 tools/cat_server.py      # the radio without a screen, PC commands on 127.0.0.1:4532
     tools/release_check.py           # run before publishing anything
 
