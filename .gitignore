@@ -13,3 +13,4 @@
 /dist/
 *.o
 __pycache__/
+/windows/build/
