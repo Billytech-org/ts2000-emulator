@@ -4,7 +4,7 @@ Looks at every file that would ship (and dist/) for firmware, private paths and 
 for any 16-byte run that also occurs in them (also inside the base64 engine). Private words, one per line, can be listed in $RELEASE_CHECK_PRIVATE."""
 import base64,os,pathlib,re,sys
 R=pathlib.Path(__file__).resolve().parent.parent; bad=[]; SKIP={'local','firmware','.git','__pycache__'}; BUILD={'engine/ts2kemu'}
-files=[p for p in R.rglob('*') if p.is_file() and not SKIP&set(p.relative_to(R).parts) and str(p.relative_to(R)) not in BUILD]
+files=[p for p in R.rglob('*') if p.is_file() and not SKIP&set(p.relative_to(R).parts) and str(p.relative_to(R)) not in BUILD and not str(p.relative_to(R)).startswith('windows/build/')]   # the installer packs dist/, which is checked
 TEXT=[(r'(?<![\d.])(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(\.\d{1,3})?(?![\d.])','private address'),('/work'+r'space\b','host path'),('/ho'+'me/[a-z]','home path'),(r'[\w.+-]+@[\w-]+\.(com|net|org)','e-mail address'),('KENWOOD'+r'\\0','firmware label')]
 pf=os.environ.get('RELEASE_CHECK_PRIVATE'); TEXT+=[(re.escape(w),'private word') for w in (pathlib.Path(pf).read_text().split('\n') if pf else []) if w.strip()]
 N=16; sh=set(); roms=list(pathlib.Path(os.environ.get('TS2000_ROMS','/nonexistent')).glob('ts2k_*.bin'))
