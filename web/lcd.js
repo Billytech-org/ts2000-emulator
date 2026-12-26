@@ -10,10 +10,10 @@ A:'7e1111117e',B:'7f49494936',C:'3e41414122',D:'7f4141221c',E:'7f49494941',F:'7f
 const MENU={0:'DISPLAY BRIGHTNESS',1:'KEY LIGHTS',2:'DIAL STEPS PER TURN',3:'TUNE WITH MULTI',4:'ROUND OFF VFO',5:'9 KHZ AM STEP',6:'MEMORY CHANNEL',7:'SLOW PROGRAM SCAN',8:'SLOW SCAN RANGE',9:'PROGRAM SCAN HOLD',10:'SCAN RESUME',11:'VISUAL SCAN RANGE',12:'BEEP VOLUME',13:'SIDETONE VOLUME',14:'RECORDER VOLUME',15:'VOICE UNIT VOLUME',16:'SPEAKER LAYOUT',17:'SWAP SPEAKERS',18:'HF RX ANTENNA',19:'S-METER SQUELCH',20:'RX EQUALISER',21:'TX EQUALISER',22:'TX FILTER WIDTH',23:'FINE TX POWER',24:'TIME-OUT TIMER',25:'TRANSVERTER DISPLAY',26:'TX HOLD AFTER TUNE',27:'TUNER IN LINE ON RX',28:'LINEAR AMP CONTROL',29:'MESSAGE PLAYBACK',30:'KEYING PRIORITY',31:'CW PITCH',32:'CW RISE TIME',33:'DOT DASH WEIGHT',34:'REVERSE WEIGHTING',35:'BUG KEY MODE',36:'AUTO CW IN SSB',37:'SSB TO CW SHIFT',38:'FSK SHIFT',39:'FSK POLARITY',40:'FSK TONE',41:'FM MIC GAIN',42:'SUB-TONE MODE',43:'AUTO REPEATER OFFSET',44:'1750 HZ TX HOLD',45:'DTMF',46:'TNC BAND',47:'TNC SPEED',48:'DCD SENSE BAND',49:'PACKET CLUSTER TUNE',50:'PACKET SETUP',51:'PF KEYS',52:'SPLIT TRANSFER',53:'ALLOW TRANSFER WRITE',54:'TX INHIBIT',55:'PACKET MODE',56:'COM PORT SPEED',57:'AUTO POWER OFF',58:'REMOTE HEAD FONT',59:'REMOTE HEAD CONTRAST',60:'REMOTE HEAD DISPLAY',61:'REPEATER FUNCTIONS',62:'SKY COMMAND'};
 const ONOFF=new Set([1,3,4,5,7,9,17,18,23,25,26,27,30,34,35,36,37,43,44,52,53,54,55]), SUBS=new Set([6,19,28,29,45,49,50,51,61,62]);
 const LEVEL={1:'VOX GAIN',3:'PROC LVL',4:'NB LEVEL',5:'AGC',6:'MIC GAIN',7:'CARRIER',8:'KEY SPEED',9:'TX POWER',10:'VOX DLY',11:'CW DLY',12:'TX MONI'}, SEL={1:'TONE FREQ',2:'CTCSS FREQ',3:'DCS CODE',4:'FINE STEP',5:'MHZ STEP',6:'OFFSET',11:'NOTCH LVL',18:'MEM GROUP',20:'SCAN GROUP'};
-const INK='#2a120c', SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg','-':'g','_':'d',A:'abcefg',C:'adef',P:'abefg'};
+const INK=THEME.v('lcdink','#2a120c'), SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg','-':'g','_':'d',A:'abcefg',C:'adef',P:'abefg'};
 let H=''; const seg=(id,s)=>{ H+=`<g id="L_${id}" class="sg">${s}</g>`; };
 const tx=(x,y,s,z=15,o='')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="700" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" fill="${INK}" ${o}>${s}</text>`;
-const inv=(x,y,s,w,h=17,z=14)=>`<rect x="${x-w/2}" y="${y-h+3}" width="${w}" height="${h}" rx="3" fill="${INK}"/><text x="${x}" y="${y}" font-size="${z}" font-weight="700" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" fill="#f6a551">${s}</text>`;
+const inv=(x,y,s,w,h=17,z=14)=>`<rect x="${x-w/2}" y="${y-h+3}" width="${w}" height="${h}" rx="3" fill="${INK}"/><text x="${x}" y="${y}" font-size="${z}" font-weight="700" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" fill="${THEME.v('lcd','#f6a551')}">${s}</text>`;
 function digit(id,x,y,w,h,t){ const g=t*.16,m=y+h/2,K=(X,Y)=>`${(X+(y+h-Y)*.13).toFixed(1)},${Y.toFixed(1)}`,poly=(k,p)=>seg(id+k,`<polygon points="${p.map(q=>K(...q)).join(' ')}" fill="${INK}"/>`);
   const Hz=(Y,u)=>u===0?[[x+g,Y],[x+w-g,Y],[x+w-g-t,Y+t],[x+g+t,Y+t]]:u===2?[[x+g,Y],[x+w-g,Y],[x+w-g-t,Y-t],[x+g+t,Y-t]]:[[x+t*.6,Y],[x+t*1.2,Y-t/2],[x+w-t*1.2,Y-t/2],[x+w-t*.6,Y],[x+w-t*1.2,Y+t/2],[x+t*1.2,Y+t/2]];
   const V=(X,a,b,d,top)=>top?[[X,a+g],[X+d*t,a+g+t],[X+d*t,b-g-t*.5],[X+d*t*.5,b-g],[X,b-g-t*.3]]:[[X,b-g],[X+d*t,b-g-t],[X+d*t,a+g+t*.5],[X+d*t*.5,a+g],[X,a+g+t*.3]];
@@ -37,7 +37,7 @@ function build(){ H='';
   ['A','B','M'].forEach((c,i)=>{ const y=78+i*17; seg('v'+c,tx(771,y,c,16)); seg('l'+c,`<path d="M749,${y-6} l12,-6 v12 z" fill="${INK}"/>`); seg('r'+c,`<path d="M793,${y-6} l-12,-6 v12 z" fill="${INK}"/>`); });
   digit('d0',338,50,22,58,6.6); for(let i=1;i<9;i++) digit('d'+i,374+(i-1)*46.4,50,32,58,6.8);
   for(const [i,x] of [[0,367],[3,504],[6,643]]) seg('p'+i,`<circle cx="${x}" cy="106" r="4" fill="${INK}"/>`);
-  seg('satl',`<g transform="rotate(-20 850 27)"><ellipse cx="850" cy="27" rx="20" ry="11" fill="${INK}"/><text x="850" y="31.5" font-size="12" font-weight="700" text-anchor="middle" font-family="Arial" fill="#f6a551">SATL</text></g><circle cx="832" cy="42" r="3" fill="${INK}"/><circle cx="868" cy="11" r="3" fill="${INK}"/>`);
+  seg('satl',`<g transform="rotate(-20 850 27)"><ellipse cx="850" cy="27" rx="20" ry="11" fill="${INK}"/><text x="850" y="31.5" font-size="12" font-weight="700" text-anchor="middle" font-family="Arial" fill="${THEME.v('lcd','#f6a551')}">SATL</text></g><circle cx="832" cy="42" r="3" fill="${INK}"/><circle cx="868" cy="11" r="3" fill="${INK}"/>`);
   seg('smch',tx(851,64,'M.CH',16,'font-style="italic"')); seg('smc2',tx(812,90,'2',15)); seg('smc1',tx(810,108,'1',15)); digit('sma',820,78,15,30,4); digit('smb',844,78,15,30,4);
   seg('xit',tx(942,60,'XIT',17)); seg('rit',tx(985,60,'RIT',17)); seg('pkt',tx(1165,23,'PKT',16)); seg('pc',tx(1168,42,'PC',16));
   seg('ss',tx(1027,54,'S',11)); for(let i=0;i<16;i++){ const x=1034+i*6.6,h=5+i*1.25; seg('t'+i,`<path d="M${x},${59-i*.35} l3,${-h} h4.6 l-3,${h} z" fill="${INK}"/>`); }
@@ -45,7 +45,7 @@ function build(){ H='';
   for(const [i,x] of [[0,891],[3,998],[6,1106]]) seg('q'+i,`<circle cx="${x}" cy="107" r="3.2" fill="${INK}"/>`);
   seg('flk',inv(731,145,'F',15)); seg('lock',tx(762,145,'LOCK',17)); seg('alk',inv(793,145,'A',15));
   for(const [k,x0,n] of [['x',306,NM],['y',831,NM]]) for(let c=0;c<n;c++) for(let i=0;i<5;i++) for(let j=0;j<7;j++) H+=`<rect id="L_${k}${c*5+i}_${j}" class="sg dt" x="${(x0+c*24.4+i*4.25).toFixed(2)}" y="${(119+j*4.45).toFixed(2)}" width="3.8" height="4.05" fill="${INK}"/>`;
-  return `<svg class="lcd" viewBox="0 0 1197 157" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${H}</svg>`; }
+  return THEME.attr(`<svg class="lcd" viewBox="0 0 1197 157" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${H}</svg>`); }
 // big characters use a double-width cell so that mode names look right
 let el=null,on=new Map(),tick=0;
 function bind(root){ el=root; on.clear(); }
