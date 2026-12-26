@@ -44,9 +44,10 @@ with P() as p:
     for r in (A,B): r.cat('FA00014286000;MD5;',900)
     x,_=over(A,B); ok(f'AM: {peak(x):.0f} Hz',abs(peak(x)-1000)<4)
     for r in (A,B): r.cat('FA00007025000;MD3;',900)
+    B.key(0x6e,0)   # open B's squelch: a closed one takes 45 ms to open and clips the first dash
     A.cat('VX1;KS020;'); B.start(); A.g.fill('#cwt','CQ TEST'); A.g.click('#cw button'); A.g.wait_for_timeout(5500); x=B.stop()[:,0]; e=np.abs(np.convolve(x*np.exp(-2j*np.pi*800*np.arange(len(x))/12000),np.ones(180)/180,'same')); on=e>e.max()*.45; ed=np.flatnonzero(np.diff(on.astype(int))); ev=[((i+1)/12000,bool(on[i+1])) for i in ed]
     while ev and not ev[0][1]: ev.pop(0)
-    sys.path.insert(0,str(D.parent/'tools')); from morse_decode import decode; ok('Morse from A, read from B\'s speaker: '+repr(decode(ev)[0]) if len(ev)>5 else 'Morse: nothing',len(ev)>5 and decode(ev)[0]=='CQ TEST'); A.cat('VX0;')
+    sys.path.insert(0,str(D.parent/'tools')); from morse_decode import decode; ok('Morse from A, read from B\'s speaker: '+repr(decode(ev)[0]) if len(ev)>5 else 'Morse: nothing',len(ev)>5 and decode(ev)[0]=='CQ TEST'); A.cat('VX0;'); B.key(0x6e,115)
     for r in (A,B): r.cat('SB1;FC00145010000;',1200)
     for r,c in ((A,'N0AAA'),(B,'N0BBB')):
         r.g.click('#tncb'); r.g.wait_for_timeout(1000)

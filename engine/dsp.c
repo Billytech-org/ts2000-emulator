@@ -60,13 +60,16 @@ static void dcsdet(Rx*r,float hz,int idx){ for(int j=0;j<2;j++){ r->dlp[j]+=.09f
   if(r->dage>0)r->dage--; r->dcs_ok=r->dage>0; }
 static void tonedet(Rx*r,float hz,int idx){ static const int N=4800; double c; for(int j=0;j<3;j++){ r->tlp[j]+=.14f*(hz-r->tlp[j]); hz=r->tlp[j]; }   /* keep speech out */ r->gp+=hz*hz; for(int j=0;j<3;j++){ int i=idx-1+j; if(i<0||i>37)continue; c=2*cos(PI2*CTC[i]/AFR); double s=hz+c*r->gt[j][0]-r->gt[j][1]; r->gt[j][1]=r->gt[j][0]; r->gt[j][0]=s; }
   if(++r->gn>=N){ double p[3]={0,0,0}; for(int j=0;j<3;j++){ int i=idx-1+j; if(i>=0&&i<=37){ c=2*cos(PI2*CTC[i]/AFR); p[j]=r->gt[j][0]*r->gt[j][0]+r->gt[j][1]*r->gt[j][1]-c*r->gt[j][0]*r->gt[j][1]; } r->gt[j][0]=r->gt[j][1]=0; } float a=2*sqrt(p[1]>0?p[1]:0)/N; int ok=a>100&&p[1]>p[0]&&p[1]>p[2]&&p[1]*2/(r->gp*N+1)>.35; r->tl=a; if(ok){r->tone_ok=1;r->hold=1;} else if(r->hold)r->hold=0; else r->tone_ok=0; r->gn=0; r->gp=0; } }
+/* DSP mode digit to CAT mode number. The 430 MHz and 1.2 GHz sections turn the spectrum over, so the firmware swaps the sidebands there and calls FM 9 */
+static int catmode(int d,double f){ static const u8 N[16]={2,1,2,7,3,5,4,9,6,4,2,2,2,2,2,2},I[16]={2,2,1,3,7,5,4,6,9,4,2,2,2,2,2,2}; return (f>3e8?I:N)[d&15]; }
 static int is_fm(int m){ return m==4||m==0; }
 static int is_lower(int m){ return m==1||m==7||m==6; }
 /* where the filter sits: a CW or FSK signal on the displayed frequency must come out at the pitch */
 static double bfo(int m){ return m==3?dsp_pitch():m==7?-dsp_pitch():m==6?-2125:(m==8||m==9)?2125:0; }
 /* everything the aerial brings to one receiver, one IF sample */
 static cf front(Rx*r,double rf){ cf x={0,0}; for(int i=0;i<4;i++)if(st[i].on){ cf a=pick(&st[i],&r->t[i],rf); x.r+=a.r; x.i+=a.i; }
-  for(int i=0;i<NS;i++)if(sn[i].on){ double d=sn[i].f-rf; if(fabs(d)>11500)continue; r->sp[i]=fmod(r->sp[i]+PI2*d/IFR,PI2); float c=cosf(r->sp[i])*sn[i].amp,q=sinf(r->sp[i])*sn[i].amp; cf b=sn[i].bb; x.r+=b.r*c-b.i*q; x.i+=b.r*q+b.i*c; }
+  int own=r==&rx[0]?ct.tx&1:ct.tx&2;   /* a receiver is deaf while its own band sends */
+  for(int i=0;i<NS;i++)if(sn[i].on&&!(i==20&&own)){ double d=sn[i].f-rf; if(fabs(d)>11500)continue; r->sp[i]=fmod(r->sp[i]+PI2*d/IFR,PI2); float c=cosf(r->sp[i])*sn[i].amp,q=sinf(r->sp[i])*sn[i].amp; cf b=sn[i].bb; x.r+=b.r*c-b.i*q; x.i+=b.r*q+b.i*c; }
   float n=db2a(ct.floor+10-DBM0)*.7071f; x.r+=n*gauss(); x.i+=n*gauss(); return x; }
 static void advance(void){ for(int i=0;i<4;i++)if(st[i].on)st[i].pos=(st[i].pos+st[i].rate/IFR)%st[i].len; for(int i=0;i<NS;i++)if(sn[i].on)station(&sn[i]); }
 /* one 12 kHz audio sample from two IF samples */
@@ -75,7 +78,7 @@ static float receive(Rx*r,int sub,int mode,const cf*in){ int fm=is_fm(mode); flo
     if(fm){ const float*g=(W1(0x82)&0x4000)||sub?fmw:fmn; cf z={0,0}; for(int k=0;k<63;k++){ cf q=r->h24[(p-k)&63]; z.r+=g[k+1]*q.r; z.i+=g[k+1]*q.i; } float m=z.r*r->last.r+z.i*r->last.i,q=z.i*r->last.r-z.r*r->last.i,d=(m||q)?atan2f(q,m)*(IFR/6.2831853f):0; r->last=z; r->pwr+=.004f*(z.r*z.r+z.i*z.i-r->pwr);
       float hf=d-2*r->hpz+r->hpz2; r->hpz2=r->hpz; r->hpz=d; r->noise+=.002f*(hf*hf-r->noise); raw+=d*.5f; }
     else if(h==1) for(int k=0;k<33;k++){ cf q=r->h24[(p-k)&63]; y.r+=half[k]*q.r; y.i+=half[k]*q.i; } }
-  if(fm){ int cti=W1(0x8c); if(!sub&&(cti&0x8000))tonedet(r,raw,cti&63); else if(!sub&&(W1(0x94)&0x8000)){ dcsdet(r,raw,W1(0x94)&127); r->tone_ok=r->dcs_ok; } else r->tone_ok=1; r->de+=.105f*(raw-r->de); out=r->de/700.f; u32 k=W1(0x84)|mode<<16; if(k!=r->ak){ r->ak=k; adesign(r,4); } r->ahist[r->ap]=out; float a=0; for(int j=0;j<201;j++)a+=r->af[j]*r->ahist[(r->ap-j)&255]; r->ap=(r->ap+1)&255; out=a; r->s_dbm=10*log10f(r->pwr+1e-20f)+DBM0; r->pkt=raw; return out; }
+  if(fm){ int cti=W1(0x8c+sub),dc=W1(0x94+sub); if(cti&0x8000)tonedet(r,raw,cti&63); else if(dc&0x8000){ dcsdet(r,raw,dc&127); r->tone_ok=r->dcs_ok; } else r->tone_ok=1; r->de+=.105f*(raw-r->de); out=r->de/700.f; u32 k=W1(0x84)|mode<<16; if(k!=r->ak){ r->ak=k; adesign(r,4); } r->ahist[r->ap]=out; float a=0; for(int j=0;j<201;j++)a+=r->af[j]*r->ahist[(r->ap-j)&255]; r->ap=(r->ap+1)&255; out=a; r->s_dbm=10*log10f(r->pwr+1e-20f)+DBM0; r->pkt=raw; return out; }
   u32 key=W1(0x84)|(u32)mode<<16|(u32)(W1(0x8b)>>8&15)<<24; if(key!=r->fk){ r->fk=key; design(r,mode,is_lower(mode)); } r->x12[r->xp]=y; cf z={0,0}; const cf*h=r->flt; for(int k=0;k<r->nf;k++){ cf q=r->x12[(r->xp-k)&1023]; z.r+=h[k].r*q.r-h[k].i*q.i; z.i+=h[k].r*q.i+h[k].i*q.r; } r->xp=(r->xp+1)&1023;
   float m=sqrtf(z.r*z.r+z.i*z.i); r->pwr+=(m*m>r->pwr?.02f:.0006f)*(m*m-r->pwr); r->s_dbm=10*log10f(r->pwr+1e-20f)+DBM0;
   int a=W2(0x88)&255; float rg=sub?1:(W2(0x88)>>8)/255.f, maxg=db2a(100-90*(1-rg)); if(W1(0x82)&2&&!sub)out=maxg*.02f; else { float dc=expf(-1.f/(AFR*.02f*powf(1.3f,a>20?20:a))); r->env=m>r->env?r->env+.05f*(m-r->env):r->env*dc; float g=.25f/(r->env+1e-9f); out=g>maxg?maxg:g; }
@@ -87,17 +90,17 @@ static float process(Rx*r,float x,int sub){ u16 v=W1(0x89); if(sub){ if(v&0x100)
 static float volume(int v){ return v?db2a((v-255)*.2f):0; }
 /* ---- transmitter ---- */
 static struct { double f; int radio,pre; float voice[TXRING],pkt[TXRING]; u32 vr,vw,pr,pw; cf x[512],h[401]; int xp,nh; u32 key; double ph,tph; float pe,z,env,lvl,pk,comp,mon,pw_in; float dph; u32 dw; } tx;
-float dsp_txiq[240];
+float dsp_txiq[240]; static float relay[2];   /* what each receiver hears, for the repeater and Sky Command */
 void dsp_tx(double f,int radio){ if(f>0)tx.f=f; tx.radio=radio; } float*dsp_voice(void){ return tx.voice; } void dsp_voice_wr(u32 w){ tx.vw=w; if((s32)(w-tx.vr)>TXRING/2)tx.vr=w-1200; }
 float*dsp_packet(void){ return tx.pkt; } void dsp_packet_wr(u32 w){ tx.pw=w; } u32 dsp_packet_left(void){ return tx.pw-tx.pr; }
 /* the firmware sets power with a voltage; these are its own steps from the settings memory (HF) and its 144/430 MHz ones */
 float dsp_watts(void){ int v=dac[8]; static const short T[3][6][2]={{{0,0},{0x23,5},{0x2d,10},{0x46,25},{0x64,50},{0x7f,100}},{{0,0},{0x1f,5},{0x2a,10},{0x3f,25},{0x5f,50},{0x7f,100}},{{0,0},{0x2f,5},{0x3c,10},{0x5f,25},{0x7f,50},{0xff,50}}}; const short(*t)[2]=T[tx.f<1e8?0:tx.f<3e8?1:2]; for(int i=1;i<6;i++)if(v<=t[i][0])return t[i-1][1]+(float)(v-t[i-1][0])*(t[i][1]-t[i-1][1])/(t[i][0]-t[i-1][0]); return t[5][1]; }
-static cf txsample(int mode,float a,float dt){ int wide=W1(0x82)>>14&1; float tone=0; if(W1(0x82)&0x1000&&W1(0x92)&0x8000){ tx.tph=fmod(tx.tph+PI2*CTC[(W1(0x92)&63)>38?38:W1(0x92)&63]*dt,PI2); tone=sinf(tx.tph); }
-  if(W1(0x94)&0x8000&&mode==4){ tx.dph+=134.4f*dt; int k=(int)tx.dph; if(k>=23){ tx.dph-=23; k=0; } tx.dw=dcs_word(DCS[(W1(0x94)&127)>103?103:W1(0x94)&127]); tx.z+=.045f*(((tx.dw>>k&1)?1.f:-1.f)-tx.z); tone=tx.z; }
+static cf txsample(int mode,float a,float dt){ int wide=W1(0x82)>>14&1; float tone=0; int sub=tx.radio==2,ct=W1(0x92+sub),dc=W1(0x94+sub); if(W1(0x82)&0x1000&&ct&0x8000){ tx.tph=fmod(tx.tph+PI2*CTC[(ct&63)>38?38:ct&63]*dt,PI2); tone=sinf(tx.tph); }
+  if(dc&0x8000&&mode==4){ tx.dph+=134.4f*dt; int k=(int)tx.dph; if(k>=23){ tx.dph-=23; k=0; } tx.dw=dcs_word(DCS[(dc&127)>103?103:dc&127]); tx.z+=.045f*(((tx.dw>>k&1)?1.f:-1.f)-tx.z); tone=tx.z; }
   if(mode==4||mode==0){ if(a>1)a=1; if(a<-1)a=-1; tx.ph=fmod(tx.ph+PI2*((wide?4200:2100)*a+(wide?600:350)*tone)*dt,PI2); return (cf){cosf(tx.ph),sinf(tx.ph)}; }
   if(mode==5)return (cf){.5f*(1+.85f*(a>1?1:a<-1?-1:a)),0}; return (cf){a,0}; }
-static void transmit(cf*o){ static int was; int mode; static const u8 MM[16]={2,1,2,7,3,5,4,9,6,2,2,2,2,2,2,2}; mode=tx.radio==2?((W1(0x83)&15)==2?5:4):MM[W1(0x83)>>8&15]; if(!tx.radio){ if(was){ was=0; tx.vr=tx.vw; } tx.pr=tx.pw; tx.lvl*=.99f; o[0]=o[1]=(cf){0,0}; tx.mon=0; return; } was=1;
-  float a=0; if((s32)(tx.vw-tx.vr)>0)a=tx.voice[tx.vr++%TXRING]; int gn=W1(0x9a); a*=gn&0x200?1+.5f*(gn&3):((gn&255)>100?100:gn&255)/50.f;   /* FM has three steps (menu 41), the others 0-100 */ int packet=(s32)(tx.pw-tx.pr)>0; if(packet)a=tx.pkt[tx.pr++%TXRING];
+static void transmit(cf*o){ static int was; int mode=tx.radio==2?((W1(0x83)&15)==2?5:4):catmode(W1(0x83)>>8,tx.f); if(!tx.radio){ if(was){ was=0; tx.vr=tx.vw; } tx.pr=tx.pw; tx.lvl*=.99f; o[0]=o[1]=(cf){0,0}; tx.mon=0; return; } was=1;
+  float a=0; if((s32)(tx.vw-tx.vr)>0)a=tx.voice[tx.vr++%TXRING]; int gn=W1(0x9a); a*=gn&0x200?1+.5f*(gn&3):((gn&255)>100?100:gn&255)/50.f;   /* FM has three steps (menu 41), the others 0-100 */ if(W1(0x83)>>12&3)a=relay[tx.radio==2?0:1]*1.8f;   /* top digit of word 83: send the other receiver's audio, not the microphone */ int packet=(s32)(tx.pw-tx.pr)>0; if(packet)a=tx.pkt[tx.pr++%TXRING];
   static const short HI[6]={2000,2200,2400,2600,2800,3000}; int hi=mode==4||mode==5?3000:HI[W1(0x85)>5?2:W1(0x85)]; u32 key=hi|mode<<16|1u<<31; if(key!=tx.key){ tx.key=key; tx.nh=201; float l[201]; int lo=mode==4?200:300; lowpass(l,201,(hi-lo)/2.f/AFR); float w=PI2*(hi+lo)/2/AFR; for(int k=0;k<201;k++){ float p=fmodf(w*k,PI2); tx.h[k]=(cf){2*l[k]*cosf(p),2*l[k]*sinf(p)}; } }
   tx.x[tx.xp]=(cf){a,0}; cf z={0,0}; for(int k=0;k<tx.nh;k++){ float q=tx.x[(tx.xp-k)&511].r; z.r+=tx.h[k].r*q; z.i+=tx.h[k].i*q; } tx.xp=(tx.xp+1)&511; float m=sqrtf(z.r*z.r+z.i*z.i);
   if(W1(0x82)&0x200&&mode!=4){ tx.comp+=(m>tx.comp?.02f:.0004f)*(m-tx.comp); float g=1/(tx.comp+.12f); if(g>6)g=6; z.r*=g*.8f; z.i*=g*.8f; m*=g*.8f; } if(m>1){ z.r/=m; z.i/=m; }   /* transmit level control: never above full power */
@@ -108,14 +111,15 @@ void dsp_beep(void){ beep_n=AFR*6/100; }
 void dsp_control(double fmain,double fsub,int open_main,int open_sub,int tx,int cwkey){ init(); if(fmain>0)rx[0].f=fmain; if(fsub>0)rx[1].f=fsub; ct.open[0]=open_main; ct.open[1]=open_sub; ct.tx=tx; ct.cwkey=cwkey; }
 void dsp_noise(float dbm){ init(); ct.floor=dbm; }
 /* n stereo samples at 12 kHz into out, and unprocessed audio of each receiver into raw (for the packet modem and recordings) */
-void dsp_run(int n,float*out,float*raw){ init(); static const u8 MM[16]={2,1,2,7,3,5,4,9,6,2,2,2,2,2,2,2}; u16 m=W1(0x83); int mm=MM[m>>4&15],sm=(m&15)==2?5:4;   /* DSP mode numbers to CAT mode numbers */
+void dsp_run(int n,float*out,float*raw){ init(); u16 m=W1(0x83); int mm=catmode(m>>4,rx[0].f),sm=(m&15)==2?5:4;   /* DSP mode numbers to CAT mode numbers */
   float g0=volume(W1(0x87)>>8),g1=volume(W1(0x87)&255); int spk=W1(0x86)&3,swap=W1(0x86)>>3&1;
-  for(int i=0;i<n;i++){ cf x0[2],x1[2],to[2]; transmit(to); for(int h=0;h<2;h++)if(i<60){ dsp_txiq[4*i+2*h]=to[h].r; dsp_txiq[4*i+2*h+1]=to[h].i; } sn[20].on=tx.radio!=0; sn[20].mode=20; sn[20].f=tx.f; sn[20].amp=db2a(-45-DBM0); double f0=rx[0].f-bfo(mm),f1=rx[1].f; for(int h=0;h<2;h++){ sn[20].bb=to[h]; x0[h]=front(&rx[0],f0); x1[h]=front(&rx[1],f1); advance(); } float a=receive(&rx[0],0,mm,x0),b=receive(&rx[1],1,sm,x1); float am=rx[0].mute,bm=rx[1].mute; int o0=ct.open[0]&&!(ct.tx&1)&&(!(mm==4||mm==0)||rx[0].tone_ok); am+=.02f*(o0-am); bm+=.02f*((ct.open[1]&&!(ct.tx&2))-bm); rx[0].mute=am; rx[1].mute=bm;
+  for(int i=0;i<n;i++){ cf x0[2],x1[2],to[2]; transmit(to); for(int h=0;h<2;h++)if(i<60){ dsp_txiq[4*i+2*h]=to[h].r; dsp_txiq[4*i+2*h+1]=to[h].i; } sn[20].on=tx.radio!=0; sn[20].mode=20; sn[20].f=tx.f; sn[20].amp=db2a(-45-DBM0); double f0=rx[0].f-bfo(mm),f1=rx[1].f; for(int h=0;h<2;h++){ sn[20].bb=to[h]; x0[h]=front(&rx[0],f0); x1[h]=front(&rx[1],f1); advance(); } float a=receive(&rx[0],0,mm,x0),b=receive(&rx[1],1,sm,x1); float am=rx[0].mute,bm=rx[1].mute; int o0=ct.open[0]&&!(ct.tx&1)&&(!(mm==4||mm==0)||rx[0].tone_ok); am+=.02f*(o0-am); bm+=.02f*((ct.open[1]&&!(ct.tx&2)&&(sm!=4||rx[1].tone_ok))-bm); rx[0].mute=am; rx[1].mute=bm;
     raw[2*i]=(mm==4||mm==0)?rx[0].pkt/5000.f:a; raw[2*i+1]=sm==4?rx[1].pkt/5000.f:b;
-    a=process(&rx[0],a,0)*am; b=process(&rx[1],b,1)*bm; float t=0; if(beep_n>0){ beep_n--; beep_ph=fmod(beep_ph+PI2*W1(0x8f)/65536.,PI2); int v=W1(0x90)>>4&15; if(v)t+=sinf(beep_ph)*.03f*v; }
+    a=process(&rx[0],a,0)*am; b=process(&rx[1],b,1)*bm; relay[0]=a; relay[1]=b; float t=0; if(beep_n>0){ beep_n--; beep_ph=fmod(beep_ph+PI2*W1(0x8f)/65536.,PI2); int v=W1(0x90)>>4&15; if(v)t+=sinf(beep_ph)*.03f*v; }
     side+=.02f*(ct.cwkey-side); if(side>.001f){ side_ph=fmod(side_ph+PI2*dsp_pitch()/AFR,PI2); t+=sinf(side_ph)*side*.03f*(W1(0x90)>>8&15); }
     if(W1(0x82)&4&&tx.radio)t+=tx.mon*.09f*(W1(0x90)&15); a*=g0; b*=g1; float L=spk==1?a:spk==2?a+b*.25f:a+b,R=spk==1?b:spk==2?b+a*.25f:a+b; if(swap){ float q=L; L=R; R=q; } L=(L+t)*.9f; R=(R+t)*.9f; out[2*i]=L/(1+fabsf(L)*.35f); out[2*i+1]=R/(1+fabsf(R)*.35f); }
   /* what the firmware reads back */
+  W1(0xa2)=(!is_fm(mm)||rx[0].tone_ok?4:0)|(sm!=4||rx[1].tone_ok?2:0);   /* bit 2 main, bit 1 sub: the tone or code fits, or none is asked for. The repeater and Sky Command need it */
   { float w=tx.radio?dsp_watts()*tx.lvl:0; int v=(int)(900*sqrtf(w/(tx.f>1e9?10:tx.f>3e8?50:100))); for(int k=0;k<4;k++)adc_in[k][2]=v>1023?1023:v; }
   for(int r=0;r<2;r++){ float s=rx[r].s_dbm; if(rx[r].f>30e6)s+=20; /* S9 is 20 dB lower above 30 MHz */ float q=s<-121?90*(s+135)/14:s<-73?90+(s+121)*7.6f:456+(s+73)*6.f;   /* S1, S9 and S9+60 on the meter the firmware draws */ int w=q<0?0:q>0x3ff?0x3ff:(int)q; int f=(int)(s<-121?96*(s+135)/14:s<-73?96+(s+121)*6.5f:408+(s+73)*6.f); if(f<0)f=0; if(f>0x3ff)f=0x3ff;
     float ns=sqrtf(rx[r].noise)/10000.f; int nz=(int)(740*ns); if(nz>1000)nz=1000; int fm=r?sm==4:(mm==4||mm==0); if(!fm)nz=r?(s<-118?740:s>-100?0:(int)((-100-s)*41)):0;

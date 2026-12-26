@@ -40,8 +40,8 @@ Kenwood's DSP programs aren't in the updater, so `engine/dsp.c` is our own. The 
 
 | Word | Meaning |
 |---|---|
-| 82 | bit 15 receive, 14 FM wide, 12 tone squelch or tone, 9 speech processor, 2 transmit monitor, 1 AGC off |
-| 83 | three digits: transmit mode, main mode, sub mode. 1 LSB, 2 USB, 3 CW-R, 4 CW, 5 AM, 6 FM, 7 FSK-R, 8 FSK. Sub: 2 AM, 3 FM |
+| 82 | bit 15 receive, 14 FM wide, 12 tone squelch or tone, 9 speech processor, 3 the sub band sends, 2 transmit monitor, 1 AGC off |
+| 83 | four digits: routing, transmit mode, main mode, sub mode. 1 LSB, 2 USB, 3 CW-R, 4 CW, 5 AM, 6 FM, 7 FSK-R, 8 FSK. Sub: 2 AM, 3 FM (1: FM, seen on 118 MHz). Above 300 MHz the spectrum is upside down, so the sidebands are swapped (1 USB, 2 LSB, 3 CW, 4 CW-R, 7 FSK, 8 FSK-R) and FM is 9. Routing 3: send the other receiver's audio instead of the microphone (repeater, Sky Command) |
 | 84 | filter. SSB, FM: low cut, high cut + 1. AM: 1, low, high + 1. CW: 2, centre (400 Hz + 50 per step), width. FSK: 4, 0, width |
 | 85 / 86 | transmit filter / transmit EQ, receive EQ, speaker swap, speaker layout |
 | 87 | AF volume: main, sub |
@@ -49,12 +49,13 @@ Kenwood's DSP programs aren't in the updater, so `engine/dsp.c` is our own. The 
 | 89 | 4000 NR1, 2000 NR2, 1000 beat cancel, 800 manual beat cancel, 400 auto notch, 100 NR on sub, low byte NR level |
 | 8A | notch speed, manual beat cancel frequency |
 | 8B | CW pitch in the second digit (400 Hz + 50 per step), rise time, FSK shift, polarity, tone |
-| 8C / 92 / 94 | CTCSS receive / tone transmit / DCS: bit 15 on, then the number in the usual list |
+| 8C / 92 / 94 | main: CTCSS receive / tone transmit / DCS. Bit 15 on, then the number in the usual list, from 0 |
+| 8D / 93 / 95 | the same for the sub band |
 | 8F (DSP1) | beep pitch: 12000 x value / 65536 Hz. The values are exact musical notes, which gives away the 12 kHz audio rate |
 | 90 | side-tone, beep and monitor volume, one digit each |
 | 9A / 9B | microphone gain, 0-100; in FM bit 9 is set and the low bits are menu 41 (low, mid, high) / packet output level |
 
-What the firmware reads: DSP2 word 9F is the SSB, CW and AM signal strength. Analogue inputs 0 and 1 are the FM meters, main and sub. Input 4 is squelch noise (sub on multiplexer 0 and 1, main on 2 and 3). DSP1 word A2 is voice-operated transmit.
+What the firmware reads: DSP2 word 9F is the SSB, CW and AM signal strength. Analogue inputs 0 and 1 are the FM meters, main and sub. Input 4 is squelch noise (sub on multiplexer 0 and 1, main on 2 and 3). DSP1 word A2 is a set of flags: bit 0 voice-operated transmit, bit 1 sub and bit 2 main "tone or code fits, or none asked for". Without the last two there is no repeater and no Sky Command voice.
 
 The pitch and level choices that the firmware doesn't spell out (AGC times, noise reduction strength, the manual beat cancel scale) are ours. There is no 9600 baud yet.
 
@@ -66,5 +67,14 @@ The pitch and level choices that the firmware doesn't spell out (AGC times, nois
 * The power meter is analogue input 2. The voltages for each power step are words at 3F90 (HF), 3F9A (144), 3FA4 (430) and 3FAE (1.2 GHz), highest power first. A new settings memory has none, so we write made-up ones.
 * Emulators in other tabs exchange 24 kHz IQ over a BroadcastChannel. The listener buffers a fifth of a second.
 
+## Sky Command II+ and repeaters
+* Menu 62E (`EX0620500` + 0 off, 1 client, 2 Commander, 3 Transporter), call signs 62A and 62B, tone 62C.
+* The firmware sets its modem to `E OFF`, `MY` call, `U SC2`, `K`. Every command is an unconnected packet to `SC2` holding plain PC commands; each answer comes back in a packet of its own. Packets from other call signs are ignored.
+* Transporter: HF on the main side; commands, answers and the Commander's voice on the UHF frequency. `MO1;` moves the sub band to the VHF frequency and sends the HF sound there. Voice needs the tone of menu 62C.
+* Commander: [SUB] starts it in V1.12 (the manual says [MAIN]). It sends `PS;`, `AI0;ID;IF;FT;` and `NB;PR;AN;AC;NR;BC;NT;`, then one packet per key or dial movement.
+* Repeaters: menu 61A. The firmware keys one band when the other opens and its tone flag is set.
+
 ## Packet
+The modem waits until nobody else is sending a packet, plus a short random time.
+
 The firmware sends `HB 1200` to its modem at power-on, and `restart` when you press P.C.T. `TC 0;` connects the PC port straight to the modem, `TC 1;` goes back (the modem sees those characters too, so send a carriage return first next time). DX spots must have the usual 75-column layout, with the `Z` of the time in the last column.
