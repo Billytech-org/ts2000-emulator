@@ -75,7 +75,7 @@ Nothing reaches a real antenna: it is all numbers inside your browser.
 
 ## What works, and what doesn't
 
-Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands and the Morse keyer.
+Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, equalisers, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands and the Morse keyer.
 
 Doesn't yet: direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
@@ -92,7 +92,8 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     python3 tests/run_tests.py       # regression tests
     make -C engine dsp_test && engine/dsp_test      # signal processor, measured
     node tests/modem.mjs             # packet modem
-    TS2000_ROM=local/ts2k_112.bin node tests/sky.mjs     # Sky Command, repeaters, sub-receiver tones, 430 MHz modes, connected packet
+    node tests/lcd.mjs               # menu texts on the display
+    TS2000_ROM=local/ts2k_112.bin node tests/sky.mjs     # Sky Command, repeaters, sub-receiver tones, 430 MHz modes, connected packet, menus you can hear
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
     python3 tests/air_test.py TS2K_112.zip OUTDIR        # two radios talking to each other
     python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser

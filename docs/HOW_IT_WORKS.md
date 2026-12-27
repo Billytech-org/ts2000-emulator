@@ -68,6 +68,15 @@ The pitch and level choices that the firmware doesn't spell out (AGC times, nois
 * Input latch 0, bit 4 = unit fitted. Without it the firmware refuses everything above 1240 MHz. Latch 4: 40 send, 80 receive. The sub receiver doesn't cover the band.
 * The spectrum is turned over, as on 430 MHz. Automatic frequency control (ALT) is panel message `32` bit 4.
 
+## Menus and what they do
+Every menu was stepped through its range with the `EX` command. Ranges and factory settings agree with the operating manual.
+* **Display.** Message `C0` is menu and sub-menu, `C1` the setting as a number, `78` the call signs of 62A and 62B, `79` the digits of 61C. The words are ours. Other signs: `33` bits 5 and 6 = transmit and receive equaliser, `38` bit 2 = receive aerial (menu 18), `40` / `90` = automatic simplex check, `48` = tuner at work, `65` = filter display (1 SSB, 2 AM, 3 FM, 4 CW, 5 FSK, 6 packet) with the two knob positions in `6D`.
+* **PF keys** (51): 0 to 62 a menu, then 63 VOICE1, VOICE2, RX MONI, DSP MONI, QUICK MR, QUICK M.IN, SPLIT, TF-SET, A/B, VFO/M, A=B, SCAN, M>VFO, M.IN, CW TUNE, CH1, CH2, CH3, FINE, CLR, CALL, CTRL, 1MHz, ANT 1/2, NB, N.R., B.C., A.N. (90), and 99 off.
+* **Word 86:** equalisers, the top digit for transmitting, the second for receiving. 1 high boost, 2 formant pass, 3 bass boost, 4 conventional, 5 user. The manual gives words and a small drawing, so our curves are approximations. The user curve stays flat.
+* **Word 85:** transmit filter. 0 to 5 = 500-2500, 400-2600, 300-2700, 200-2800, 100-2900, 10-3000 Hz. With the speech processor nothing starts below 200 Hz.
+* **Word 8B:** bits 4-6 Morse rise time (1, 2, 3, 4 = 1, 2, 4, 6 ms), bits 2-3 FSK shift, bit 1 high tone, bit 0 polarity. The firmware ends the transmission together with the dot, so the signal has to fade after that.
+* **Word 84 = 1001 to 1008:** packet filter. Centres 1000, 1700, 2210 Hz and PSK, narrow and wide. The order follows the manual's table and the widths are our guess.
+
 ## Transmit
 * Output latch 4 is the transmit switch, two bits a band: 01 send and 02 receive for HF and 50 MHz, 04 and 08 for 144, 10 and 20 for 430. If a receive bit stays on while a send bit is on, the sub band is transmitting. Morse is keyed here too.
 * Microphone PTT is pin P9.6 (low = talk), a second PTT is P9.7. The packet modem's transmit line is input latch 0, bit 1.
