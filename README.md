@@ -56,6 +56,8 @@ Hold **Hold to talk** or the space bar, or press SEND. The voice is a test tone,
 * **Share the air:** open the emulator in two tabs and the radios hear each other, on any frequency and in any mode. This works on the web page, not with saved copies of the file. Both tabs keep their settings in the same place, so the last one you switch off wins.
 * **Record what it sends** saves an IQ recording that you can load back into the emulator or into SDR software.
 * **Packet:** talk to the modem, set `MYCALL`, then `CONV` and type. `UNPROTO APRS VIA WIDE1-1`, `BTEXT` and `BEACON EVERY 6` (a minute) work too, and so does KISS.
+* **Connections:** `C N0CALL` connects to a station, also through repeaters (`C N0CALL VIA N0DIG`). Type, press Ctrl-C to get back to commands, and `D` to hang up. `PACLEN`, `FRACK`, `RETRY` and the other commands in the radio's manual are there.
+* **9600 baud:** menu 47, or `HB 9600`. The 9.6k, STA and CON lights on the panel work.
 
 ## Sky Command and repeaters
 
@@ -73,9 +75,9 @@ Nothing reaches a real antenna: it is all numbers inside your browser.
 
 ## What works, and what doesn't
 
-Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, 1200 baud packet both ways, packet cluster tune, PC commands and the Morse keyer.
+Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands and the Morse keyer.
 
-Doesn't yet: 9600 baud, connected-mode packet, and direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
+Doesn't yet: direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
 Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.07 and 1.11 are recognised by Kenwood's published checksums but haven't been tried.
 
@@ -90,7 +92,7 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     python3 tests/run_tests.py       # regression tests
     make -C engine dsp_test && engine/dsp_test      # signal processor, measured
     node tests/modem.mjs             # packet modem
-    TS2000_ROM=local/ts2k_112.bin node tests/sky.mjs     # Sky Command, repeaters, sub-receiver tones, 430 MHz modes
+    TS2000_ROM=local/ts2k_112.bin node tests/sky.mjs     # Sky Command, repeaters, sub-receiver tones, 430 MHz modes, connected packet
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
     python3 tests/air_test.py TS2K_112.zip OUTDIR        # two radios talking to each other
     python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser

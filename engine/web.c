@@ -23,7 +23,7 @@ void X(e_run)(u32 us){ if(!bad) machine_run(cpu.cyc+(u64)us*CLK/1000000); }
 int X(e_txon)(void){ return key; }
 static double txf; void X(e_txf)(double f){ txf=f; } float* X(e_txiq)(void){ return dsp_txiq; } float* X(e_voice)(void){ return dsp_voice(); } void X(e_voice_wr)(u32 w){ dsp_voice_wr(w); } float* X(e_packet)(void){ return dsp_packet(); } void X(e_packet_wr)(u32 w){ dsp_packet_wr(w); } u32 X(e_packet_left)(void){ return dsp_packet_left(); }
 void X(e_latch)(int n,int bit,int v){ if(v)latch_in[n&1]|=1<<bit; else latch_in[n&1]&=~(1<<bit); }
-float* X(e_audio)(void){return au;} float* X(e_raw)(void){return rw;}
+void X(e_packet_fsk)(int on){ dsp_packet_fsk(on); } float* X(e_raw24)(void){return dsp_raw24;} float* X(e_audio)(void){return au;} float* X(e_raw)(void){return rw;}
 void X(e_step)(double fm,double fs,int fl){ if(!bad) machine_run(cpu.cyc+CLK/200); int on=key&&!(fl&32), t=on?key==2||(fl&8)?2:1:0; dsp_tx(txf,t); dsp_control(fm,fs,fl&1,fl>>1&1,t,key!=0&&(fl&16)); dsp_run(60,au,rw); }
 void X(e_noise)(float d){ dsp_noise(d); } float X(e_info)(int k){ return dsp_info(k); }
 float* X(e_stream)(int i,int rate,int len,int live,double fc,float g){ return dsp_stream(i,rate,len,live,fc,g); } void X(e_stream_set)(int i,double fc,float g,int on){ dsp_stream_set(i,fc,g,on); } void X(e_stream_seek)(int i,u32 p){ dsp_stream_seek(i,p); } u32 X(e_stream_pos)(int i){ return dsp_stream_pos(i); }

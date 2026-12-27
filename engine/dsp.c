@@ -26,7 +26,7 @@ typedef struct { double df; int rate,n; cf*h; double ph; } Tune;
 typedef struct { double f; Tune t[4]; double sp[NS]; cf h24[64]; int hp; cf x12[1024]; int xp; cf flt[1024]; int nf; u32 fk;
   float agc,env,pwr,noise,s_dbm; cf last; float fmlp[64]; float de,hpz,hpz2; float fhist[64]; int fhp; float ahist[256]; int ap; float af[256]; u32 ak; float dc;
   float lms[64],lx[256]; int lp; float bl[64],bx[256]; int bp; float nz1,nz2;
-  double gt[3][2]; float tlp[3]; int gn; float gp; int tone_ok,hold; float tl; float dlp[2],ddc,dph; int db,dgo,dage,dcs_ok; u32 dsh; float pkt; float mute; } Rx;
+  double gt[3][2]; float tlp[3]; int gn; float gp; int tone_ok,hold; float tl; float dlp[2],ddc,dph; int db,dgo,dage,dcs_ok; u32 dsh; float pkt,d2[2]; float mute; } Rx;
 static Rx rx[2]; static struct { int open[2],tx,cwkey,cwmode; float floor; } ct;
 static float half[33], fmw[65], fmn[65]; static int ready;
 static void lowpass(float*h,int n,float fc){ float s=0; for(int k=0;k<n;k++){ float x=k-(n-1)/2.f,w=.42f-.5f*cosf(PI2*k/(n-1))+.08f*cosf(2*PI2*k/(n-1)); h[k]=(x==0?2*fc:sinf(PI2*fc*x)/(3.14159265f*x))*w; s+=h[k]; } for(int k=0;k<n;k++)h[k]/=s; }
@@ -76,7 +76,7 @@ static void advance(void){ for(int i=0;i<4;i++)if(st[i].on)st[i].pos=(st[i].pos+
 static float receive(Rx*r,int sub,int mode,const cf*in){ int fm=is_fm(mode); float out=0,raw=0; cf y={0,0};
   for(int h=0;h<2;h++){ int p=r->hp; r->h24[p]=in[h]; r->hp=(p+1)&63;
     if(fm){ const float*g=(W1(0x82)&0x4000)||sub?fmw:fmn; cf z={0,0}; for(int k=0;k<63;k++){ cf q=r->h24[(p-k)&63]; z.r+=g[k+1]*q.r; z.i+=g[k+1]*q.i; } float m=z.r*r->last.r+z.i*r->last.i,q=z.i*r->last.r-z.r*r->last.i,d=(m||q)?atan2f(q,m)*(IFR/6.2831853f):0; r->last=z; r->pwr+=.004f*(z.r*z.r+z.i*z.i-r->pwr);
-      float hf=d-2*r->hpz+r->hpz2; r->hpz2=r->hpz; r->hpz=d; r->noise+=.002f*(hf*hf-r->noise); raw+=d*.5f; }
+      float hf=d-2*r->hpz+r->hpz2; r->hpz2=r->hpz; r->hpz=d; r->d2[h]=d; r->noise+=.002f*(hf*hf-r->noise); raw+=d*.5f; }
     else if(h==1) for(int k=0;k<33;k++){ cf q=r->h24[(p-k)&63]; y.r+=half[k]*q.r; y.i+=half[k]*q.i; } }
   if(fm){ int cti=W1(0x8c+sub),dc=W1(0x94+sub); if(cti&0x8000)tonedet(r,raw,cti&63); else if(dc&0x8000){ dcsdet(r,raw,dc&127); r->tone_ok=r->dcs_ok; } else r->tone_ok=1; r->de+=.105f*(raw-r->de); out=r->de/700.f; u32 k=W1(0x84)|mode<<16; if(k!=r->ak){ r->ak=k; adesign(r,4); } r->ahist[r->ap]=out; float a=0; for(int j=0;j<201;j++)a+=r->af[j]*r->ahist[(r->ap-j)&255]; r->ap=(r->ap+1)&255; out=a; r->s_dbm=10*log10f(r->pwr+1e-20f)+DBM0; r->pkt=raw; return out; }
   u32 key=W1(0x84)|(u32)mode<<16|(u32)(W1(0x8b)>>8&15)<<24; if(key!=r->fk){ r->fk=key; design(r,mode,is_lower(mode)); } r->x12[r->xp]=y; cf z={0,0}; const cf*h=r->flt; for(int k=0;k<r->nf;k++){ cf q=r->x12[(r->xp-k)&1023]; z.r+=h[k].r*q.r-h[k].i*q.i; z.i+=h[k].r*q.i+h[k].i*q.r; } r->xp=(r->xp+1)&1023;
@@ -89,10 +89,10 @@ static float process(Rx*r,float x,int sub){ u16 v=W1(0x89); if(sub){ if(v&0x100)
   if(v&0x4000){ float m=.45f+.05f*(v>>4&15); if(m>1)m=1; float y=predict(r->lms,r->lx,&r->lp,x,48,1,.008f); x=x*(1-m)+y*m*1.3f; } else if(v&0x2000)x=predict(r->lms,r->lx,&r->lp,x,64,12,.01f)*1.5f; return x; }
 static float volume(int v){ return v?db2a((v-255)*.2f):0; }
 /* ---- transmitter ---- */
-static struct { double f; int radio,pre; float voice[TXRING],pkt[TXRING]; u32 vr,vw,pr,pw; cf x[512],h[401]; int xp,nh; u32 key; double ph,tph; float pe,z,env,lvl,pk,comp,mon,pw_in; float dph; u32 dw; } tx;
-float dsp_txiq[240]; static float relay[2];   /* what each receiver hears, for the repeater and Sky Command */
+static struct { double f; int radio,pre; float voice[TXRING],pkt[TXRING]; u32 vr,vw,pr,pw; cf x[512],h[401]; int xp,nh; u32 key; double ph,tph; float pe,z,env,lvl,pk,comp,mon,pw_in; float dph; u32 dw; int fsk; } tx;
+float dsp_raw24[240]; float dsp_txiq[240]; static float relay[2];   /* what each receiver hears, for the repeater and Sky Command */
 void dsp_tx(double f,int radio){ if(f>0)tx.f=f; tx.radio=radio; } float*dsp_voice(void){ return tx.voice; } void dsp_voice_wr(u32 w){ tx.vw=w; if((s32)(w-tx.vr)>TXRING/2)tx.vr=w-1200; }
-float*dsp_packet(void){ return tx.pkt; } void dsp_packet_wr(u32 w){ tx.pw=w; } u32 dsp_packet_left(void){ return tx.pw-tx.pr; }
+float*dsp_packet(void){ return tx.pkt; } void dsp_packet_wr(u32 w){ tx.pw=w; } u32 dsp_packet_left(void){ return tx.pw-tx.pr; } void dsp_packet_fsk(int on){ tx.fsk=on; }
 /* the firmware sets power with a voltage; these are its own steps from the settings memory (HF) and its 144/430 MHz ones */
 float dsp_watts(void){ int v=dac[8]; static const short T[4][6][2]={{{0,0},{0x23,5},{0x2d,10},{0x46,25},{0x64,50},{0x7f,100}},{{0,0},{0x1f,5},{0x2f,10},{0x3f,25},{0x5f,50},{0x7f,100}},{{0,0},{0x2f,5},{0x39,10},{0x5f,25},{0x7f,50},{0xff,50}},{{0,0},{0x2f,1},{0x45,3},{0x5f,5},{0x72,8},{0x7f,10}}}; const short(*t)[2]=T[tx.f<1e8?0:tx.f<3e8?1:tx.f<1e9?2:3]; for(int i=1;i<6;i++)if(v<=t[i][0])return t[i-1][1]+(float)(v-t[i-1][0])*(t[i][1]-t[i-1][1])/(t[i][0]-t[i-1][0]); return t[5][1]; }
 static cf txsample(int mode,float a,float dt){ int wide=W1(0x82)>>14&1; float tone=0; int sub=tx.radio==2,ct=W1(0x92+sub),dc=W1(0x94+sub); if(W1(0x82)&0x1000&&ct&0x8000){ tx.tph=fmod(tx.tph+PI2*CTC[(ct&63)>38?38:ct&63]*dt,PI2); tone=sinf(tx.tph); }
@@ -100,6 +100,7 @@ static cf txsample(int mode,float a,float dt){ int wide=W1(0x82)>>14&1; float to
   if(mode==4||mode==0){ if(a>1)a=1; if(a<-1)a=-1; tx.ph=fmod(tx.ph+PI2*((wide?4200:2100)*a+(wide?600:350)*tone)*dt,PI2); return (cf){cosf(tx.ph),sinf(tx.ph)}; }
   if(mode==5)return (cf){.5f*(1+.85f*(a>1?1:a<-1?-1:a)),0}; return (cf){a,0}; }
 static void transmit(cf*o){ static int was; int mode=tx.radio==2?((W1(0x83)&15)==2?5:4):catmode(W1(0x83)>>8,tx.f); if(!tx.radio){ if(was){ was=0; tx.vr=tx.vw; } tx.pr=tx.pw; tx.lvl*=.99f; o[0]=o[1]=(cf){0,0}; tx.mon=0; return; } was=1;
+  if(tx.fsk&&mode==4&&(s32)(tx.pw-tx.pr)>0){ for(int h=0;h<2;h++){ float v=(s32)(tx.pw-tx.pr)>0?tx.pkt[tx.pr++%TXRING]:0; tx.ph=fmod(tx.ph+PI2*3000*v/IFR,PI2); o[h]=(cf){cosf(tx.ph),sinf(tx.ph)}; } tx.lvl+=.05f*(1-tx.lvl); tx.mon=0; return; }   /* past the audio filters, as on the real radio */
   float a=0; if((s32)(tx.vw-tx.vr)>0)a=tx.voice[tx.vr++%TXRING]; int gn=W1(0x9a); a*=gn&0x200?1+.5f*(gn&3):((gn&255)>100?100:gn&255)/50.f;   /* FM has three steps (menu 41), the others 0-100 */ if(W1(0x83)>>12&3)a=relay[tx.radio==2?0:1]*1.8f;   /* top digit of word 83: send the other receiver's audio, not the microphone */ int packet=(s32)(tx.pw-tx.pr)>0; if(packet)a=tx.pkt[tx.pr++%TXRING];
   static const short HI[6]={2000,2200,2400,2600,2800,3000}; int hi=mode==4||mode==5?3000:HI[W1(0x85)>5?2:W1(0x85)]; u32 key=hi|mode<<16|1u<<31; if(key!=tx.key){ tx.key=key; tx.nh=201; float l[201]; int lo=mode==4?200:300; lowpass(l,201,(hi-lo)/2.f/AFR); float w=PI2*(hi+lo)/2/AFR; for(int k=0;k<201;k++){ float p=fmodf(w*k,PI2); tx.h[k]=(cf){2*l[k]*cosf(p),2*l[k]*sinf(p)}; } }
   tx.x[tx.xp]=(cf){a,0}; cf z={0,0}; for(int k=0;k<tx.nh;k++){ float q=tx.x[(tx.xp-k)&511].r; z.r+=tx.h[k].r*q; z.i+=tx.h[k].i*q; } tx.xp=(tx.xp+1)&511; float m=sqrtf(z.r*z.r+z.i*z.i);
@@ -114,6 +115,7 @@ void dsp_noise(float dbm){ init(); ct.floor=dbm; }
 void dsp_run(int n,float*out,float*raw){ init(); u16 m=W1(0x83); int mm=catmode(m>>4,rx[0].f),sm=(m&15)==2?5:4;   /* DSP mode numbers to CAT mode numbers */
   float g0=volume(W1(0x87)>>8),g1=volume(W1(0x87)&255); int spk=W1(0x86)&3,swap=W1(0x86)>>3&1;
   for(int i=0;i<n;i++){ cf x0[2],x1[2],to[2]; transmit(to); for(int h=0;h<2;h++)if(i<60){ dsp_txiq[4*i+2*h]=to[h].r; dsp_txiq[4*i+2*h+1]=to[h].i; } sn[20].on=tx.radio!=0; sn[20].mode=20; sn[20].f=tx.f; sn[20].amp=db2a(-45-DBM0); double f0=rx[0].f-bfo(mm),f1=rx[1].f; for(int h=0;h<2;h++){ sn[20].bb=to[h]; x0[h]=front(&rx[0],f0); x1[h]=front(&rx[1],f1); advance(); } float a=receive(&rx[0],0,mm,x0),b=receive(&rx[1],1,sm,x1); float am=rx[0].mute,bm=rx[1].mute; int o0=ct.open[0]&&!(ct.tx&1)&&(!(mm==4||mm==0)||rx[0].tone_ok); am+=.02f*(o0-am); bm+=.02f*((ct.open[1]&&!(ct.tx&2)&&(sm!=4||rx[1].tone_ok))-bm); rx[0].mute=am; rx[1].mute=bm;
+    if(i<60)for(int h=0;h<2;h++){ dsp_raw24[4*i+2*h]=is_fm(mm)?rx[0].d2[h]/5000.f:0; dsp_raw24[4*i+2*h+1]=sm==4?rx[1].d2[h]/5000.f:0; }
     raw[2*i]=(mm==4||mm==0)?rx[0].pkt/5000.f:a; raw[2*i+1]=sm==4?rx[1].pkt/5000.f:b;
     a=process(&rx[0],a,0)*am; b=process(&rx[1],b,1)*bm; relay[0]=a; relay[1]=b; float t=0; if(beep_n>0){ beep_n--; beep_ph=fmod(beep_ph+PI2*W1(0x8f)/65536.,PI2); int v=W1(0x90)>>4&15; if(v)t+=sinf(beep_ph)*.03f*v; }
     side+=.02f*(ct.cwkey-side); if(side>.001f){ side_ph=fmod(side_ph+PI2*dsp_pitch()/AFR,PI2); t+=sinf(side_ph)*side*.03f*(W1(0x90)>>8&15); }

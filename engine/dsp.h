@@ -6,6 +6,8 @@ void dsp_control(double f_main,double f_sub,int open_main,int open_sub,int tx,in
 void dsp_run(int n,float*out,float*raw);
 /* transmitter: f = frequency, radio = 0 off, 1 main, 2 sub. Voice and packet sound go in through 12 kHz rings; the signal comes out of dsp_txiq */
 void dsp_tx(double f,int radio); float*dsp_voice(void); void dsp_voice_wr(u32 wr); float*dsp_packet(void); void dsp_packet_wr(u32 wr); u32 dsp_packet_left(void);
+void dsp_packet_fsk(int on);   /* 9600 baud: the packet ring then holds 24 kHz samples that move the carrier directly, +-1 = 3 kHz */
+extern float dsp_raw24[];      /* what each receiver's FM detector delivers, 24 kHz, in units of 5 kHz: 120 pairs a step */
 extern float dsp_txiq[]; float dsp_watts(void); u32 dcs_word(int code);
 #define TXRING 24000
 void dsp_beep(void); void dsp_noise(float dbm); float dsp_info(int k); float dsp_pitch(void);

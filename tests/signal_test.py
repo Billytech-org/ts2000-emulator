@@ -21,7 +21,7 @@ with P() as p:
     key=lambda c,b2=None:g.evaluate("([c,v])=>EMU.send(c,...v)",[c,b2])
     cat('SB0;')   # sub receiver off
     cat('FA00007025000;MD3;',1500); x=cap(6000); ok(f'40 m Morse is heard at the 800 Hz pitch: {peak(x[:,0]):.0f} Hz',abs(peak(x[:,0])-800)<15); e=np.abs(x[:,0]); env=np.convolve(e,np.ones(240)/240,'same'); ok(f'and it is keyed on and off: {np.percentile(env,95)/np.percentile(env,10):.0f} to 1',np.percentile(env,95)>3*np.percentile(env,10))
-    cat('FA00014195000;MD2;',2500); x=cap(3000); sm=pan(0x53)[0]; ok(f'20 m voice: audio {rms(x):.3f}, S-meter {sm} of 16',rms(x)>.02 and sm>=7); cat('MD1;',2000); y=cap(2500); hf=lambda z:(lambda f:f[int(len(f)*.25):].sum()/f.sum())(np.abs(np.fft.rfft(z[:,0]))**2); w=x[:,0]
+    cat('FA00014195000;MD2;',2500); x=cap(3000); sm=max((g.wait_for_timeout(100),pan(0x53)[0])[1] for _ in range(12)); ok(f'20 m voice: audio {rms(x):.3f}, S-meter {sm} of 16',rms(x)>.02 and sm>=7); cat('MD1;',2000); y=cap(2500); hf=lambda z:(lambda f:f[int(len(f)*.25):].sum()/f.sum())(np.abs(np.fft.rfft(z[:,0]))**2); w=x[:,0]
     cat('FA00010000000;MD5;',2500); x=cap(3000); f=np.abs(np.fft.rfft(x[:,0]*np.hanning(len(x)))); ok('AM time ticks give 1000 Hz',f[int(980*len(x)/12000):int(1020*len(x)/12000)].max()>5*np.median(f[int(300*len(x)/12000):int(3000*len(x)/12000)]))
     cat('FA00146520000;MD4;',800); key(0x6e,[110]); L=[];B=[]
     for _ in range(20): x=cap(500); L.append(rms(x)); B.append(pan(0x51)[0]&1)

@@ -85,5 +85,8 @@ The pitch and level choices that the firmware doesn't spell out (AGC times, nois
 
 ## Packet
 The modem waits until nobody else is sending a packet, plus a short random time.
+* **Speed:** the firmware sends `HB 1200` or `HB 9600` for menu 47, or 62D in Sky Command. It writes no other word to the DSPs.
+* **9600 baud** is scrambled two-level FSK (x^17 + x^12 + 1), +-3 kHz. It bypasses the audio filters both ways: our modem gets the FM detector at 24 kHz and moves the carrier directly. Checked against Direwolf 1.6: it reads all 100 of our packets at both speeds; of its own noisy 9600 baud test file it reads 65 and we read 61.
+* **Connections** are AX.25 2.0, one at a time, up to 4 frames waiting for an answer (the manual doesn't say how many the real modem allows). Commands, limits and power-on values are the ones in the radio's manual, which is why control frames aren't shown until you say `MCOM ON`.
 
 The firmware sends `HB 1200` to its modem at power-on, and `restart` when you press P.C.T. `TC 0;` connects the PC port straight to the modem, `TC 1;` goes back (the modem sees those characters too, so send a carriage return first next time). DX spots must have the usual 75-column layout, with the `Z` of the time in the last column.
