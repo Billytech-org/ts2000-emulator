@@ -6,6 +6,8 @@
 typedef void (*TxFn)(int ch, u8 b);
 void hw_reset(void);
 void machine_run(u64 end_cycle);           /* run until the cycle counter reaches end_cycle, or machine_stop is set */
+int morse_key(void);
+extern void (*dru_cb)(int op,int addr);
 extern int machine_stop; void hw_poke(void);
 void sci_rx(int ch, const u8 *p, int n);  /* queue bytes toward the H8S */
 int  sci_rx_pending(int ch);

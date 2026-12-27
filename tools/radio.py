@@ -27,9 +27,9 @@ class Radio:
     def cat(s,c,t=0.25): s.cat_out=''; s.cmd(f'tx 2 {c}',f'run {t}'); return s.cat_out
     def raw(s,*b,t=0.2): s.cmd('txh 0 '+' '.join(f'{x:02x}' for x in b),f'run {t}')
     def key(s,code,hold=False,t=0.25):
-        code=ord(code) if isinstance(code,str) else code; s.raw(code,0x20,0x0d,t=0.05)
+        code=ord(code) if isinstance(code,str) else code; s.raw(code,0x21,0x0d,t=0.05)
         if hold: s.raw(code,0x22,0x0d,t=0.6)
-        s.raw(code,0x21,0x0d,t=t)
+        s.raw(code,0x20,0x0d,t=t)
     def dial(s,n,t=0.25):
         if 13 in ((n&0xffff)>>8,n&255): s.dial(n-1,0.05); n=1      # 0D ends a message, so it can never be sent as a value
         n&=0xffff; s.raw(0x68,n>>8,n&255,0x0d,t=t)

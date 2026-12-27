@@ -19,7 +19,7 @@ zip (or self-extracting exe) > InstallShield 5 cabinet (512-byte header, then 16
 ## Panel protocol (serial port 0, 115200 baud)
 Each message is a code, a payload of fixed length and `0D`. A payload byte may itself be `0D`, so cut by length. `panel_len()` in machine.c has the table.
 
-From the panel: `code 20 0D` press, `code 21 0D` release, `code 22 0D` FUNC + key. The FUNC key itself is handled by the panel processor and never sent.
+From the panel: `code 21 0D` press, `code 20 0D` release, `code 24 0D` still held after a while (TF-SET, CLR, DISP, 1MHz, quick M.IN), `code 23 0D` the same for + and - and AT, `code 22 0D` FUNC + key. The FUNC key itself is handled by the panel processor and never sent.
 
 | Keys, in code order | |
 |---|---|
@@ -67,6 +67,14 @@ The pitch and level choices that the firmware doesn't spell out (AGC times, nois
 ## 1.2 GHz
 * Input latch 0, bit 4 = unit fitted. Without it the firmware refuses everything above 1240 MHz. Latch 4: 40 send, 80 receive. The sub receiver doesn't cover the band.
 * The spectrum is turned over, as on 430 MHz. Automatic frequency control (ALT) is panel message `32` bit 4.
+
+## Message memories
+* **Which is press?** Up to 0.8.0 we had press and release the wrong way round. `21` is press: TF-SET shows the transmit frequency from `21` until `20`, and the voice recorder records from `21` until `20`, and the manual says to hold both.
+* **Morse.** Paddle: B3 dash, B4 dot; straight key: P9.5; all low when pressed. The firmware's keyer drives the key line B6, for each dot and dash, whether or not it transmits. Three memories in the settings memory, filled from the paddle.
+* **Voice** needs the DRU-3A board, which we made up from what the firmware sends. Clock P1.5, data P1.3, select E5, two bytes, lowest bit first: operation x 4 + address bits 8 and 9, then address bits 0 to 7. 9 and 11 set the address, 1 records, 3 plays, 8, 10 and 15 stop. The address counts in 0.1 s: channel 1 from 0, 2 from 300, 3 from 450. P9.2 goes high at the end of a message. At power-on the firmware makes E5 an input: low means the board is there.
+* While a message plays, word 82 bit 11 is set (we then send the message, not the microphone) and the top digit of word 90 is its volume, menu 14.
+* Panel message `69`: 1 to 3 voice channel ready or recording, 5 to 7 Morse channel ready, 8 Morse recording, 4 voice playing, 9 Morse playing. `6A` is the queue of channels, `6B` the seconds left.
+* **VOX:** word 82 bit 8 on, word 8E gain 0 to 9. The DSP answers in bit 0 of A2, and the firmware does the delay.
 
 ## Menus and what they do
 Every menu was stepped through its range with the `EX` command. Ranges and factory settings agree with the operating manual.

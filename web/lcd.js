@@ -94,5 +94,7 @@ function draw(P,st){ tick++; const b=(k,i=0)=>P[k]&&P[k].length>i?P[k][i]:0, w=k
   if(A&&st.msg){ L=st.msg; R=''; }
   // held keys at power-on: 1 checksum, 2 auto-mode editor, 3 full reset, 4 partial reset. Wording is ours
   const ask=A?b(0x64):0; if(ask===1){ L='CHECKSUM'; R=s(0x3d).trim(); } else if(ask===2) R='AUTO MODE '+(cn>0?cn:''); else if(ask===3){ L='FULL RESET?'; R='YES: A=B'; } else if(ask===4){ L='PART RESET?'; R='YES: A/B'; }
+  // the message recorder. 1-3 a voice channel, 5-7 a Morse channel ready to record, 8 Morse being recorded, 4 and 9 playing
+  const rec=A&&!ask?b(0x69):0,left=b(0x6b); if(rec===4||rec===9){ L='PLAYING'; R=[...P[0x6a]||[]].filter(x=>x).map(x=>'CH'+x).join('>'); } else if(rec===8){ L='RECORDING'; R='CLR = DONE'; } else if(rec>4){ L='REC CH'+(rec-4); R='USE PADDLE'; } else if(rec){ L=(left?'RECORDING':'REC')+' CH'+rec; R=left?left+' SEC LEFT':'HOLD '+rec; }
   if(A&&st.demo) return show(performance.now()); dots('x',L,NM); dots('y',R,NM); }
 return {build,bind,draw,MODE,value,filt}; })();

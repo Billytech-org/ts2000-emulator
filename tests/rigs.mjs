@@ -6,11 +6,11 @@ export const now=()=>clock;
 export class Rig{ constructor(name){ this.name=name; this.cat=''; this.log=[]; this.pan={}; this.aud=null; this.latch=[]; const s=this; let ln='';
   this.c=vm.createContext({console,WebAssembly,setInterval:()=>1,clearInterval(){},setTimeout,performance:{now:()=>clock},postMessage:m=>s.msg(m),BroadcastChannel:class{ constructor(){ this.n=s; air.push(this); } postMessage(d){ for(const a of air) if(a!==this) a.onmessage?.({data:d}); } },__rx:p=>p&&s.note(`hears ${p.src}>${p.dst}: ${p.text.trim()}`),__say:b=>{ for(const x of b){ if(x===13){ if(ln.trim()) s.note('-> modem: '+ln); ln=''; } else ln+=x===3?'':String.fromCharCode(x); } }}); vm.runInContext(src,this.c); }
   note(t){ this.log.push(`${(clock/1000).toFixed(2)} ${this.name} ${t}`); }
-  msg(m){ if(m.err) throw Error(m.err); if(m.pan){ this.pan=m.pan; this.m=m; if(m.cat) this.cat+=Buffer.from(m.cat).toString('latin1'); if(m.ev) for(const e of m.ev){ if(this.lv!==e[1]) this.note('latch4 '+e[1].toString(16)); this.lv=e[1]; } if(this.aud) this.aud.push(m.aud); } if(m.ee) this.ee=m.ee; }
+  msg(m){ if(m.err) throw Error(m.err); if(m.pan){ this.pan=m.pan; this.m=m; if(m.cat) this.cat+=Buffer.from(m.cat).toString('latin1'); if(m.ev) for(const e of m.ev){ if(this.lv!==e[1]) this.note('latch4 '+e[1].toString(16)); this.lv=e[1]; } if(this.aud) this.aud.push(m.aud); } if(m.ee) this.ee=m.ee; if(m.dru) this.board=m.dru; }
   W(m){ return this.c.onmessage({data:m}); }
-  async boot(ee=null){ this.W({boot:1,wasm:fs.readFileSync(D+'engine/engine.wasm'),rom:fs.readFileSync(process.env.TS2000_ROM),ee,ghz:this.ghz,tables:fs.readFileSync(D+'web/dsp2_tables.txt','utf8'),power:true}); await new Promise(r=>setTimeout(r,1)); while(!this.c.__E()||!this.c.__do('live')) await new Promise(r=>setTimeout(r,5)); rigs.push(this); }
+  async boot(ee=null){ this.W({boot:1,wasm:fs.readFileSync(D+'engine/engine.wasm'),rom:fs.readFileSync(process.env.TS2000_ROM),ee,ghz:this.ghz,dru:this.dru,tables:fs.readFileSync(D+'web/dsp2_tables.txt','utf8'),power:true}); await new Promise(r=>setTimeout(r,1)); while(!this.c.__E()||!this.c.__do('live')) await new Promise(r=>setTimeout(r,5)); rigs.push(this); }
   knobs(o={}){ for(const [k,v] of Object.entries({m:190,n:0,o:190,p:0,q:255,r:128,...o})) this.W({key:[k.charCodeAt(0),v,13]}); }
-  key(k,ms=350){ this.W({key:[k.charCodeAt(0),0x20,13]}); run(80); this.W({key:[k.charCodeAt(0),0x21,13]}); run(ms); }
+  key(k,ms=350){ this.W({key:[k.charCodeAt(0),0x21,13]}); run(80); this.W({key:[k.charCodeAt(0),0x20,13]}); run(ms); }
   ask(q,ms=350){ this.cat=''; this.W({cat:[...Buffer.from(q)]}); run(ms); return this.cat; }
   hz(k){ const p=this.pan[k]; return p?((p[0]<<24|p[1]<<16|p[2]<<8|p[3])>>>0):0; } info(k){ return this.c.__E().e_info(k); }
   show(){ return `${this.name}: main ${this.hz(0x3f)/1e6} sub ${this.hz(0x8f)/1e6} mode ${this.pan[0x6c]?.[0]} busy/tx ${(this.pan[0x51]?.[0]||0).toString(16)} hears ${this.m?.lv.map(x=>x.toFixed(0))}`; } }

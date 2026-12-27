@@ -19,6 +19,8 @@ Runs the real main-processor firmware of the Kenwood TS-2000 in your web browser
 | Turn a knob | Drag round it, or scroll. Shift = 10 steps |
 | Switch the sub receiver on or off | Click the inner SUB knob |
 | Switch off | Press the power key. It holds long enough for the firmware to save |
+| Send Morse by hand | `[` dot, `]` dash, `\` straight key, or the buttons under Sound |
+| Record a message | Right-click 1, 2 or 3. In CW use the paddle and CLR to finish. For voice, tick "Voice recorder fitted", then hold the key and speak |
 | Hold a key while switching on | Click it while the radio is off (click again to let go), then press power |
 | Control it from other software | "Serial port" in the page (Chrome or Edge, with a virtual COM port pair), or `tools/cat_server.py` |
 
@@ -75,7 +77,7 @@ Nothing reaches a real antenna: it is all numbers inside your browser.
 
 ## What works, and what doesn't
 
-Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, equalisers, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands and the Morse keyer.
+Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, equalisers, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands, the Morse keyer with paddle and message memories, the voice recorder and VOX.
 
 Doesn't yet: direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
@@ -97,6 +99,7 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
     python3 tests/air_test.py TS2K_112.zip OUTDIR        # two radios talking to each other
     python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser
+    python3 tests/memory_test.py TS2K_112.zip OUTDIR    # Morse and voice messages
     python3 tests/power_test.py TS2K_112.zip OUTDIR     # keys held at power-on
     python3 tests/theme_test.py OUTDIR [TS2K_112.zip] # themes and own colours
     sh windows/build.sh && sh windows/test_wine.sh    # Windows installer (needs makensis, Wine for the test)

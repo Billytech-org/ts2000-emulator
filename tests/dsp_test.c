@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 u16 dspmem[2][65536], adc_in[4][8]; u8 dac[16]; static int bad,all;
+void set_pin(int p,int b,int v){ (void)p; (void)b; (void)v; }   /* the recorder board's end-of-message pin: nobody listens here */
 static void reg(int a,int v){ dspmem[0][a]=dspmem[1][a]=v; }
 #define OK(c,...) do{ int o_=(c); all++; bad+=!o_; printf(o_?"PASS ":"FAIL "); printf(__VA_ARGS__); puts(""); }while(0)
 static float out[24000*2],raw[24000*2];

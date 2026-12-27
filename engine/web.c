@@ -11,8 +11,10 @@ static void lt(int n,u8 v){ if(n==4)key=v&0x55?v&0xaa?2:1:0;   /* transmit bits:
 u8* X(e_rom)(void){return rom;} u8* X(e_ee)(void){return eeprom;} u16* X(e_dsp2)(void){return dspmem[1];} u8* X(e_out)(void){return out;} u32* X(e_ev)(void){return &ev[0][0];}
 int X(e_nout)(void){int n=no;no=0;return n;} int X(e_nev)(void){int n=ne;ne=0;return n;} u32 X(e_bad)(void){return bad;} int X(e_dirty)(void){int d=ee_dirty;ee_dirty=0;return d;}
 u32 X(e_us)(void){return (u32)(cpu.cyc/22);}
-void X(e_reset)(void){ bad=0; no=ne=0; board_defaults(); sci_tx=tx; latch_cb=lt; beep_cb=dsp_beep; key=0; hw_reset(); }
+void X(e_reset)(void){ bad=0; no=ne=0; board_defaults(); sci_tx=tx; latch_cb=lt; beep_cb=dsp_beep; dru_cb=dsp_dru; key=0; hw_reset(); }
 void X(e_pin)(int p,int b,int v){ set_pin(p,b,v); }
+s16* X(e_dru)(void){ return dsp_dru_mem(); } int* X(e_dru_end)(void){ return dsp_dru_ends(); } int X(e_dru_state)(void){ return dsp_dru_state(); }   /* the board's memory: 60 s at 12 kHz; where each message ends; 0 idle, 1 recording, 2 playing, 3 played to the end */
+void X(e_dru_fit)(int on){ dsp_dru_fit(on); }
 void X(e_adc)(int m,int c,int v){ adc_in[m&3][c&7]=v; }
 void X(e_dspw)(int n,int a,int v){ dspmem[n&1][a&0xffff]=v; }
 void X(e_rx)(int c,int b){ u8 x=b; sci_rx(c,&x,1); }
@@ -24,7 +26,7 @@ int X(e_txon)(void){ return key; }
 static double txf; void X(e_txf)(double f){ txf=f; } float* X(e_txiq)(void){ return dsp_txiq; } float* X(e_voice)(void){ return dsp_voice(); } void X(e_voice_wr)(u32 w){ dsp_voice_wr(w); } float* X(e_packet)(void){ return dsp_packet(); } void X(e_packet_wr)(u32 w){ dsp_packet_wr(w); } u32 X(e_packet_left)(void){ return dsp_packet_left(); }
 void X(e_latch)(int n,int bit,int v){ if(v)latch_in[n&1]|=1<<bit; else latch_in[n&1]&=~(1<<bit); }
 void X(e_packet_fsk)(int on){ dsp_packet_fsk(on); } float* X(e_raw24)(void){return dsp_raw24;} float* X(e_audio)(void){return au;} float* X(e_raw)(void){return rw;}
-void X(e_step)(double fm,double fs,int fl){ if(!bad) machine_run(cpu.cyc+CLK/200); int on=key&&!(fl&32), t=on?key==2||(fl&8)?2:1:0; dsp_tx(txf,t); dsp_control(fm,fs,fl&1,fl>>1&1,t,key!=0&&(fl&16)); dsp_run(60,au,rw); }
+void X(e_step)(double fm,double fs,int fl){ if(!bad) machine_run(cpu.cyc+CLK/200); int on=key&&!(fl&32), t=on?key==2||(fl&8)?2:1:0; dsp_tx(txf,t); dsp_control(fm,fs,fl&1,fl>>1&1,t,(fl&16)&&!(fl&32)&&morse_key()); dsp_run(60,au,rw); }
 void X(e_noise)(float d){ dsp_noise(d); } float X(e_info)(int k){ return dsp_info(k); }
 float* X(e_stream)(int i,int rate,int len,int live,double fc,float g){ return dsp_stream(i,rate,len,live,fc,g); } void X(e_stream_set)(int i,double fc,float g,int on){ dsp_stream_set(i,fc,g,on); } void X(e_stream_seek)(int i,u32 p){ dsp_stream_seek(i,p); } u32 X(e_stream_pos)(int i){ return dsp_stream_pos(i); }
 float* X(e_station)(int i,int mode,double f,float dbm,float tone,int len,int live){ return dsp_station(i,mode,f,dbm,tone,len,live); } void X(e_station_wr)(int i,u32 w){ dsp_station_wr(i,w); }

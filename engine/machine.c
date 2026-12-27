@@ -25,6 +25,11 @@ static const u16 DDRA[16]={0xfe3f,0xfe30,0,0xfe32,0,0,0,0xfe36,0,0,0xfe39,0xfe3a
 /* ---- 8-channel voltage outputs (power, ALC): clock P1.5, data P1.3, select = output latch 2 bit 3, 12 bits per word ---- */
 u16 dac_word; u8 dac[16];   /* by the word's top four bits; 8 = transmit power */ static u16 dsh; static int dck;
 static void dac_update(void){ u8 p=io[0x700]; int ck=p>>5&1; if(ck&&!dck&&!(latch_out[2]&8))dsh=dsh<<1|(p>>3&1); dck=ck; }
+/* ---- voice recorder board DRU-3A: same clock and data, select = PE5. Two bytes, lowest bit first: (operation << 2 | address bits 8-9), address bits 0-7. While PE5 is an input, low = board fitted.
+   P9.2 = end of message. The operations were worked out from what the firmware sends ---- */
+void (*dru_cb)(int op,int addr); static u32 rsh; static int rck,rsel;
+static void dru_update(void){ int ck=io[0x700]>>5&1,se=io[0x70d]>>5&1; if(ck&&!rck)rsh=(rsh>>1|(io[0x700]&8?0x8000:0))&0xffff; rck=ck; if(rsel&&!se&&dru_cb)dru_cb(rsh>>2&15,(rsh&3)<<8|rsh>>8); rsel=se; }
+int morse_key(void){ return io[0x70a]>>6&1; }   /* port B6: the key line to the DSP, down for each dot and dash, whether or not the radio transmits */
 static void dac_load(void){ dac_word=dsh&0xfff; dac[dac_word>>8]=dac_word; }
 static u8 port_pins(int p){ u8 d=DDRA[p]?IO(DDRA[p]):0, o=DRA[p]?IO(DRA[p]):0; return (o&d)|(pin_in[p]&~d); }
 static u8 irqflag_lvl; /* unused bits for level IRQs */
@@ -138,7 +143,8 @@ static void io_wr(u32 a,u8 v){ a&=0xffff; sync(); hw_poke(); u8 o=IO(a); if(a>=0
   if(a==0xff98){ IO(a)=(o&v&0x80)|(v&0x7f); if((v&0x20)&&!(o&0x20))adct=266; return; }
   IO(a)=v;
   if(a==0xfde5) intm2=(v>>4&3)==2;
-  if(a==0xff00) dac_update();
+  if(a==0xff00){ dac_update(); dru_update(); }
+  if(a==0xff0d) dru_update();
   if(a==0xff06||a==0xff0d){ ee_update(); if(a==0xff0d&&(v&4)&&!(o&4)) dsp_boot(); }
   if(trace_io>1&&o!=v&&((a>=0xff00&&a<=0xff0f)||(a>=0xfe30&&a<=0xfe3f))) TRACE("[%.6f] IO %04x %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,a,o,v,cpu.pc); }
 u8 rd8(u32 a){ if(a<0x40000)return rom[a]; if(a>=0xffb000&&a<0xffefc0)return ram[a-0xffb000]; cpu.cyc++; if(a>=0xffffc0)return hiram[a&63]; if(a>=0xfff800)return io_rd(a); cpu.cyc+=2; return ext_rd(a); }
