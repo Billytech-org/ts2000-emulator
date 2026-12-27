@@ -52,6 +52,9 @@ function bind(root){ el=root; on.clear(); }
 const set=(id,v)=>{ v=!!v; if(on.get(id)===v) return; on.set(id,v); for(const e of el.querySelectorAll(`#L_${id}`)) e.classList.toggle('on',v); };
 const num=(p,i,c)=>{ const s=SEG[c]||''; for(const k of 'abcdefg') set(p+i+k,s.includes(k)); };
 const dots=(k,s,n)=>{ s=s.toUpperCase(); for(let c=0;c<n;c++){ const g=F5[s[c]]||F5[' ']; for(let i=0;i<5;i++){ const v=parseInt(g.substr(i*2,2),16); for(let j=0;j<7;j++) set(`${k}${c*5+i}_${j}`,v>>j&1); } } };
+// shop-window demonstration: the firmware only sets a bit, the panel does the show. Our own whale, on both dot displays at once
+const WHALE=['#.#......#........','.##.....##........','..##..########....','...#########.###..','....###########...','.....#...###......'];
+function show(ms){ const W=2*NM*5,p=ms%5200/5200,x=Math.round(-20+p*(W+24)),y=Math.round(7-7*Math.abs(Math.sin(p*Math.PI*3))); for(let c=0;c<W;c++) for(let j=0;j<7;j++){ const u=c-x,v=j-y,sea=j===6&&(c+Math.floor(ms/160))%4<2; set(`${c<NM*5?'x':'y'}${c%(NM*5)}_${j}`,sea||(WHALE[v]?.[u]==='#')); } }
 function freq(p,dot,f,raw){ let d=Array(9).fill(' '); if(raw) d=[...raw.padEnd(9)].slice(0,9); else if(f){ const s=String(Math.floor(f/10)).padStart(9,'0'); let lead=true; for(let i=0;i<9;i++){ if(s[i]!=='0'||i>=3) lead=false; d[i]=lead?' ':s[i]; } }
   d.forEach((c,i)=>num(p,i,c)); const any=!!f||!!raw; set(dot+'0',!raw&&f>=1e9); set(dot+'3',any); set(dot+'6',any); }
 let was='',t0=0; const scroll=(s,n)=>{ if(s!==was){ was=s; t0=tick; } if(s.length<=n) return s; const t=s+'   ',o=Math.max(0,Math.floor((tick-t0)/8)%(t.length+12)-12); return (t+t).substr(o,n); };
@@ -61,8 +64,8 @@ function draw(P,st){ tick++; const b=(k,i=0)=>P[k]&&P[k].length>i?P[k][i]:0, w=k
   const f=w(0x3f),g=w(0x8f),sat=b(0x35)===3,menu=A&&b(0x66)===12,mem=b(0x35)===4,x51=b(0x51),x52=b(0x52),x30=b(0x30),x31=b(0x31),x32=b(0x32),x33=b(0x33),x34=b(0x34),x37=b(0x37),x38=b(0x38),x39=b(0x39),x80=b(0x80),x81=b(0x81),tx=x51&12,ent=P[0x3d]&&st.entry;
   S('scale',1); const mv=Math.round(b(0x53)*30/16),nv=Math.round(b(0x53,1)*30/16),pk=x39&3; for(let i=0;i<30;i++){ S('m'+i,i<mv); S('n'+i,tx&&i<nv); } S('alc',tx&&pk===1); S('swr',tx&&pk===3); S('comp',tx&&pk===2); S('filt',b(0x65));
   S('at',x38&8); S('attx',x38&8); S('atrx',x38&32); S('ant',x38&3); S('ant1',x38&1); S('ant2',x38&2); S('auto',x38&128); S('ext',0);
-  S('mhz',x37&1); S('alt',0); S('fine',x37&2); S('pc',st.pc); const dx=b(0x67)===13; S('pct',dx); S('pkt',x37&16);
-  const ch=s(0x3c),cn=x30&4?b(0x3e)<<8|b(0x3e,1):-1; S('mch',cn>=0||ch.trim()); S('mc1',cn>=100&&cn<200); S('mc2',cn>=200); let m2=cn>=0?String(cn%100).padStart(2,'0'):ch; num('mc','a',A?m2[0]:' '); num('mc','b',A?m2[1]:' ');
+  S('mhz',x37&1); S('alt',x32&16); S('fine',x37&2); S('pc',st.pc); const dx=b(0x67)===13; S('pct',dx); S('pkt',x37&16);
+  const ch=s(0x3c),cn=x30&4||b(0x64)===2?b(0x3e)<<8|b(0x3e,1):-1; S('mch',cn>=0||ch.trim()); S('mc1',cn>=100&&cn<200); S('mc2',cn>=200); let m2=cn>=0?String(cn%100).padStart(2,'0'):ch; num('mc','a',A?m2[0]:' '); num('mc','b',A?m2[1]:' ');
   S('ptt',x32&1); S('ctrl',x32&2); S('sptt',x32&4); S('sctrl',x32&8); S('att',x30&2); S('pre',x30&1); S('satt',x80&2); S('spre',x80&1); S('tnc',!(x80&8)&&P[0x80]); S('stnc',x80&8);
   for(const [p,v] of [['',x31],['s',x81]]){ S(p+'t',v&1); S(p+'ct',(v&3)===3); S(p+'dcs',v&4); S(p+'plus',v&16); S(p+'minus',v&32); S(p+'rev',0); }
   S('nr',x33&3); S('nr1',x33&1); S('nr2',x33&2); S('snr',x33&4); S('snr1',x33&4); S('bc',x33&8); S('mbc',x33&16); S('an',x33&128); S('agc',x34&1); S('rit',x34&4); S('xit',x34&8); S('flk',x34&16); S('alk',x34&32); S('lock',x34&48); S('trace',sat&&x34&64); S('trr',sat&&x34&128);
@@ -78,5 +81,7 @@ function draw(P,st){ tick++; const b=(k,i=0)=>P[k]&&P[k].length>i?P[k][i]:0, w=k
     else if(dx) R=P[0x76]?scroll((s(0x76).trim()+'  '+s(0x77).replace(/\s+/g,' ').trim()),NM):'';
     else if(lv&&LEVEL[lv]){ R=LEVEL[lv]+' '+(lv===9?v/2:lv===8?v+10:lv===10||lv===11?(v?v*(lv===10?150:50):'FULL'):v); } else if(sel===6){ R='OFFSET '+((b(0x71)<<8|b(0x71,1))*.05).toFixed(2); } else if(sel===7) R='MEMORY IN'; else if(SEL[sel]) R=SEL[sel]+' '+v; else if(b(0x65)) R='DSP FILTER'; }
   if(A&&st.msg){ L=st.msg; R=''; }
-  dots('x',L,NM); dots('y',R,NM); }
+  // held keys at power-on: 1 checksum, 2 auto-mode editor, 3 full reset, 4 partial reset. Wording is ours
+  const ask=A?b(0x64):0; if(ask===1){ L='CHECKSUM'; R=s(0x3d).trim(); } else if(ask===2) R='AUTO MODE '+(cn>0?cn:''); else if(ask===3){ L='FULL RESET?'; R='YES: A=B'; } else if(ask===4){ L='PART RESET?'; R='YES: A/B'; }
+  if(A&&st.demo) return show(performance.now()); dots('x',L,NM); dots('y',R,NM); }
 return {build,bind,draw,MODE}; })();

@@ -6,7 +6,7 @@
 static u8 out[65536]; static int no; static u32 ev[4096][3]; static int ne; static u32 bad; static int key; static float au[2400],rw[2400];
 void illegal(u32 pc,u16 op){ (void)op; bad=pc|0x80000000u; machine_stop=1; }
 static void tx(int c,u8 b){ if(no<65534){ out[no++]=c; out[no++]=b; } }
-static void lt(int n,u8 v){ if(n==4)key=v&0x15?v&0x2a?2:1:0;   /* transmit bits: 01 HF and 50, 04 144, 10 430 MHz; receive bits 02, 08, 20. Main still receiving = the sub band sends */
+static void lt(int n,u8 v){ if(n==4)key=v&0x55?v&0xaa?2:1:0;   /* transmit bits: 01 HF and 50, 04 144, 10 430 MHz, 40 1.2 GHz; receive bits 02, 08, 20, 80. Main still receiving = the sub band sends */
   if(n==4&&ne<4096){ ev[ne][0]=(u32)(cpu.cyc/22); ev[ne][1]=n; ev[ne++][2]=v; } }   /* latch 4: transmit keying. time in ~microseconds */
 u8* X(e_rom)(void){return rom;} u8* X(e_ee)(void){return eeprom;} u16* X(e_dsp2)(void){return dspmem[1];} u8* X(e_out)(void){return out;} u32* X(e_ev)(void){return &ev[0][0];}
 int X(e_nout)(void){int n=no;no=0;return n;} int X(e_nev)(void){int n=ne;ne=0;return n;} u32 X(e_bad)(void){return bad;} int X(e_dirty)(void){int d=ee_dirty;ee_dirty=0;return d;}

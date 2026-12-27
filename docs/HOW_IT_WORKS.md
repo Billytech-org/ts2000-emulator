@@ -59,6 +59,15 @@ What the firmware reads: DSP2 word 9F is the SSB, CW and AM signal strength. Ana
 
 The pitch and level choices that the firmware doesn't spell out (AGC times, noise reduction strength, the manual beat cancel scale) are ours. There is no 9600 baud yet.
 
+## Keys held at power-on
+* After the start message `10` the panel sends each held key once as code, `25`, `0D`. The firmware knows `]` A/B, `` ` `` A=B, `M` LSB/USB, `8` N.R., `H` MIC and `G` FUNC. (`G` is never sent for a normal FUNC press.)
+* It answers with panel message `64`: 1 checksum (text in `3D`), 2 auto-mode editor (point number in `3E`), 3 full reset question, 4 partial reset question, 0 finished. The words on a real display come from the panel CPU, which we don't have, so ours are our own.
+* The demonstration is bit 2 of panel message `70`, kept in the settings memory at 00B5 bit 7. A blank settings memory comes up with it set.
+
+## 1.2 GHz
+* Input latch 0, bit 4 = unit fitted. Without it the firmware refuses everything above 1240 MHz. Latch 4: 40 send, 80 receive. The sub receiver doesn't cover the band.
+* The spectrum is turned over, as on 430 MHz. Automatic frequency control (ALT) is panel message `32` bit 4.
+
 ## Transmit
 * Output latch 4 is the transmit switch, two bits a band: 01 send and 02 receive for HF and 50 MHz, 04 and 08 for 144, 10 and 20 for 430. If a receive bit stays on while a send bit is on, the sub band is transmitting. Morse is keyed here too.
 * Microphone PTT is pin P9.6 (low = talk), a second PTT is P9.7. The packet modem's transmit line is input latch 0, bit 1.

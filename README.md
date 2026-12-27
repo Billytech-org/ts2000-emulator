@@ -19,7 +19,20 @@ Runs the real main-processor firmware of the Kenwood TS-2000 in your web browser
 | Turn a knob | Drag round it, or scroll. Shift = 10 steps |
 | Switch the sub receiver on or off | Click the inner SUB knob |
 | Switch off | Press the power key. It holds long enough for the firmware to save |
+| Hold a key while switching on | Click it while the radio is off (click again to let go), then press power |
 | Control it from other software | "Serial port" in the page (Chrome or Edge, with a virtual COM port pair), or `tools/cat_server.py` |
+
+## Keys held at power-on
+
+| Key | What the firmware does |
+|---|---|
+| A/B | Partial reset. Asks first: A/B again = yes, any other key = no |
+| A=B | Full reset, asks the same way. Memories and settings are lost |
+| LSB/USB | Editor for the frequencies where the mode changes by itself. CLR leaves it |
+| N.R. and MIC together | Shows the firmware checksum |
+| FUNC | Demonstration on or off. It pauses for 10 seconds when you touch something. The whale is our own drawing |
+
+"1.2 GHz unit fitted" in the page turns the radio into one with the 1.2 GHz option, like a TS-2000X: 1240 to 1300 MHz, 10 W.
 
 ## Looks and Windows
 
@@ -81,6 +94,7 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
     python3 tests/air_test.py TS2K_112.zip OUTDIR        # two radios talking to each other
     python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser
+    python3 tests/power_test.py TS2K_112.zip OUTDIR     # keys held at power-on
     python3 tests/theme_test.py OUTDIR [TS2K_112.zip] # themes and own colours
     sh windows/build.sh && sh windows/test_wine.sh    # Windows installer (needs makensis, Wine for the test)
     python3 tools/cat_server.py      # the radio without a screen, PC commands on 127.0.0.1:4532
