@@ -108,6 +108,17 @@ static cf txsample(int mode,float a,float dt){ int wide=W1(0x82)>>14&1; float to
   if(mode==5)return (cf){.5f*(1+.85f*(a>1?1:a<-1?-1:a)),0}; return (cf){a,0}; }
 /* rise time of Morse, menu 32: 1, 2, 4 or 6 ms */
 static float cwedge(void){ static const float K[5]={.0306f,.183f,.0917f,.0458f,.0306f}; int q=W1(0x8b)>>4&15; return K[q>4?0:q]; }
+/* ---- voice unit: a list of words, each a row of 13 ms frames (pitch, loudness, 12 reflection coefficients) that drive a lattice filter ---- */
+#include "voice.h"
+static struct { int q[8],n,f,end,s,pause; float k[VO_ORD],b[VO_ORD+1],g,de,ph; } vo;
+int dsp_say_left(void){ return vo.n; }
+static void vostart(void){ vo.f=-1; vo.pause=0; int c=vo.q[0]; if(c==0x51)vo.pause=AFR/5; else if(c==0x50)vo.pause=AFR/10; else for(unsigned i=0;i<sizeof voidx/sizeof*voidx;i++)if(voidx[i][0]==c){ vo.f=voidx[i][1]; vo.end=vo.f+voidx[i][2]; } vo.s=0; if(vo.f<0&&!vo.pause)vo.pause=1; }
+void dsp_say(int c){ if(c==0x80){ vo.n=0; return; } if(c==0x20||vo.n>7)return; vo.q[vo.n++]=c; if(vo.n==1)vostart(); }
+static float speak(void){ if(!vo.n)return 0; int done=0; float y=0; if(vo.f<0)done=--vo.pause<=0; else { const unsigned char*a=vodat+vo.f*(VO_ORD+2),*z=vo.f+1<vo.end?a+VO_ORD+2:a; float t=(float)vo.s/VO_HOP;
+    if(vo.s%40==0){ for(int i=0;i<VO_ORD;i++)vo.k[i]=sinf(((signed char)a[i+2]*(1-t)+(signed char)z[i+2]*t)*(3.14159265f/254)); vo.g=powf(10,((a[1]*(1-t)+z[1]*t)-200)/40); }
+    float e; if(a[0]){ float p=z[0]?a[0]*(1-t)+z[0]*t:a[0]; vo.ph+=1; e=.18f*gauss(); if(vo.ph>=p){ vo.ph-=p; if(vo.ph>1)vo.ph=0; e+=sqrtf(p)*.97f; } } else e=gauss();
+    float f=e*vo.g; for(int i=VO_ORD-1;i>=0;i--){ f-=vo.k[i]*vo.b[i]; vo.b[i+1]=vo.b[i]+vo.k[i]*f; } vo.b[0]=f; vo.de=f+.9f*vo.de; y=vo.de; if(++vo.s>=VO_HOP){ vo.s=0; if(++vo.f>=vo.end){ vo.f=-1; vo.pause=AFR*8/100; } } }   /* the gap between words matters: without it a third of them are misheard */
+  if(done){ for(int i=1;i<vo.n;i++)vo.q[i-1]=vo.q[i]; if(--vo.n)vostart(); vs3_ready(vo.n); } return y; }
 /* ---- voice recorder board: one memory of 600 rows of 0.1 s. The firmware starts channel 1 at row 0, 2 at 300, 3 at 450 ---- */
 static s16 dm[720000]; static int dend[3],dst,dpos,dch; static float dlp[4]; s16*dsp_dru_mem(void){ return dm; } int*dsp_dru_ends(void){ return dend; } int dsp_dru_state(void){ return dst; }
 static void eom(int v){ set_pin(P9,2,v); }
@@ -140,7 +151,7 @@ void dsp_run(int n,float*out,float*raw){ init(); u16 m=W1(0x83); int mm=catmode(
     raw[2*i]=(mm==4||mm==0)?rx[0].pkt/5000.f:a; raw[2*i+1]=sm==4?rx[1].pkt/5000.f:b;
     if(mm==1||mm==2||is_fm(mm)||mm==5)a=equalise(&eqr,W1(0x86)>>8&15,a); a=process(&rx[0],a,0)*am; if(dst==2&&!tx.radio)a=0; b=process(&rx[1],b,1)*bm; relay[0]=a; relay[1]=b; float t=0; if(beep_n>0){ beep_n--; beep_ph=fmod(beep_ph+PI2*W1(0x8f)/65536.,PI2); int v=W1(0x90)>>4&15; if(v)t+=sinf(beep_ph)*.03f*v; }
     side+=.02f*(ct.cwkey-side); if(side>.001f){ side_ph=fmod(side_ph+PI2*dsp_pitch()/AFR,PI2); t+=sinf(side_ph)*side*.03f*(W1(0x90)>>8&15); }
-    if(dst==2&&!tx.radio)t+=msg*.11f*(W1(0x90)>>12); if(W1(0x82)&4&&tx.radio)t+=tx.mon*.09f*(W1(0x90)&15); a*=g0; b*=g1; float L=spk==1?a:spk==2?a+b*.25f:a+b,R=spk==1?b:spk==2?b+a*.25f:a+b; if(swap){ float q=L; L=R; R=q; } L=(L+t)*.9f; R=(R+t)*.9f; out[2*i]=L/(1+fabsf(L)*.35f); out[2*i+1]=R/(1+fabsf(R)*.35f); }
+    t+=speak()*.09f*(W1(0x91)>>4&15); if(dst==2&&!tx.radio)t+=msg*.11f*(W1(0x90)>>12); if(W1(0x82)&4&&tx.radio)t+=tx.mon*.09f*(W1(0x90)&15); a*=g0; b*=g1; float L=spk==1?a:spk==2?a+b*.25f:a+b,R=spk==1?b:spk==2?b+a*.25f:a+b; if(swap){ float q=L; L=R; R=q; } L=(L+t)*.9f; R=(R+t)*.9f; out[2*i]=L/(1+fabsf(L)*.35f); out[2*i+1]=R/(1+fabsf(R)*.35f); }
   /* what the firmware reads back */
   W1(0xa2)=(vhold?1:0)|(!is_fm(mm)||rx[0].tone_ok?4:0)|(sm!=4||rx[1].tone_ok?2:0);   /* bit 2 main, bit 1 sub: the tone or code fits, or none is asked for. The repeater and Sky Command need it */
   { float w=tx.radio?dsp_watts()*tx.lvl:0; int v=(int)(900*sqrtf(w/(tx.f>1e9?10:tx.f>3e8?50:100))); for(int k=0;k<4;k++)adc_in[k][2]=v>1023?1023:v; }

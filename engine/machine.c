@@ -28,7 +28,13 @@ static void dac_update(void){ u8 p=io[0x700]; int ck=p>>5&1; if(ck&&!dck&&!(latc
 /* ---- voice recorder board DRU-3A: same clock and data, select = PE5. Two bytes, lowest bit first: (operation << 2 | address bits 8-9), address bits 0-7. While PE5 is an input, low = board fitted.
    P9.2 = end of message. The operations were worked out from what the firmware sends ---- */
 void (*dru_cb)(int op,int addr); static u32 rsh; static int rck,rsel;
-static void dru_update(void){ int ck=io[0x700]>>5&1,se=io[0x70d]>>5&1; if(ck&&!rck)rsh=(rsh>>1|(io[0x700]&8?0x8000:0))&0xffff; rck=ck; if(rsel&&!se&&dru_cb)dru_cb(rsh>>2&15,(rsh&3)<<8|rsh>>8); rsel=se; }
+/* ---- voice unit VS-3: same clock and data, highest bit first, select = output latch 2 bit 7 low. P9.1 low = busy with the last code ---- */
+void (*vs3_cb)(int code); int (*vs3_left)(void); int vs3_fit; static u8 vsh; static u64 vbusy;
+/* It takes one word ahead and is busy while that place is full. 20 ends the phrase: busy until all of it is spoken. 80 stops. So a stop comes at the end of a word */
+static int vend; void vs3_ready(int left){ if(left<=(vend?0:1)){ vend=0; pin_in[P9]|=2; } else pin_in[P9]&=~2; }
+static void vs3_load(void){ if(vs3_fit){ vbusy=cpu.cyc+CLK/500; pin_in[P9]&=~2; if(vsh==0x20)vend=1; if(vs3_cb)vs3_cb(vsh); } }
+static void vs3_tick(void){ if(vbusy&&cpu.cyc>=vbusy){ vbusy=0; vs3_ready(vs3_left?vs3_left():0); } }
+static void dru_update(void){ int ck=io[0x700]>>5&1,se=io[0x70d]>>5&1; if(ck&&!rck)vsh=vsh<<1|(io[0x700]>>3&1); if(ck&&!rck)rsh=(rsh>>1|(io[0x700]&8?0x8000:0))&0xffff; rck=ck; if(rsel&&!se&&dru_cb)dru_cb(rsh>>2&15,(rsh&3)<<8|rsh>>8); rsel=se; }
 int morse_key(void){ return io[0x70a]>>6&1; }   /* port B6: the key line to the DSP, down for each dot and dash, whether or not the radio transmits */
 static void dac_load(void){ dac_word=dsh&0xfff; dac[dac_word>>8]=dac_word; }
 static u8 port_pins(int p){ u8 d=DDRA[p]?IO(DDRA[p]):0, o=DRA[p]?IO(DRA[p]):0; return (o&d)|(pin_in[p]&~d); }
@@ -62,7 +68,7 @@ static u16 hpi_rw(int n,int cn,int rd,u16 v){ if(cn==0){ if(!rd)hpi[n].c=v; retu
 static u8 ext_rd(u32 a){ int n=a>>21; if(n==1||n==2){ static u16 l[2]; int cn=a>>1&3; if(!(a&1)) l[n-1]=hpi_rw(n-1,cn,1,0), hpi[n-1].d=l[n-1]; return a&1?l[n-1]:l[n-1]>>8; }
   if(a==0x800001)return latch_in[0]; if(a==0x800002)return latch_in[1]; return 0xff; }
 static void ext_wr(u32 a,u8 v){ int n=a>>21; if(n==1||n==2){ if(!(a&1)) hpi[n-1].hi=v; else hpi_rw(n-1,a>>1&3,0,hpi[n-1].hi<<8|v); return; }
-  if((a&0xffff00)==0xa00000){ for(int i=0;i<5;i++) if(a>>i&1){ if(trace_io&&latch_out[i]!=v) TRACE("[%.6f] LATCH%d %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,i,latch_out[i],v,cpu.pc); if(latch_cb&&latch_out[i]!=v)latch_cb(i,v); if(i==2&&(v&8)&&!(latch_out[2]&8)){ dac_load(); TRACE("[%.6f] DAC %03x\n",(double)cpu.cyc/CLK,dac_word); } latch_out[i]=v; } } }
+  if((a&0xffff00)==0xa00000){ for(int i=0;i<5;i++) if(a>>i&1){ if(trace_io&&latch_out[i]!=v) TRACE("[%.6f] LATCH%d %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,i,latch_out[i],v,cpu.pc); if(latch_cb&&latch_out[i]!=v)latch_cb(i,v); if(i==2&&(v&0x80)&&!(latch_out[2]&0x80))vs3_load(); if(i==2&&(v&8)&&!(latch_out[2]&8)){ dac_load(); TRACE("[%.6f] DAC %03x\n",(double)cpu.cyc/CLK,dac_word); } latch_out[i]=v; } } }
 /* ---- SCI ---- */
 static const u16 SCB[4]={0xff78,0xff80,0xff88,0xfdd0};
 static struct { u8 q[8192]; int h,t; s32 rxc,txc; u8 sh; int busy; } sci[4];
@@ -130,7 +136,7 @@ int hw_irq(void){ best=0; bestp=intm2?(cpu.exr&7):((cpu.ccr&IF_)?99:0); int b0=b
   h8s_exception(best,bestp); return 1; }
 /* ---- on-chip register bus ---- */
 static u8 io_rd(u32 a){ a&=0xffff; if(a<0xffb0||a>0xffbf) sync(); switch(a){
-  case 0xffb0: return port_pins(1); case 0xffb2: return port_pins(3); case 0xffb3: return pin_in[4]; case 0xffb6: return port_pins(7); case 0xffb8: return pin_in[9];
+  case 0xffb0: return port_pins(1); case 0xffb2: return port_pins(3); case 0xffb3: return pin_in[4]; case 0xffb6: return port_pins(7); case 0xffb8: vs3_tick(); return pin_in[9];
   case 0xffb9: case 0xffba: case 0xffbb: case 0xffbc: case 0xffbd: case 0xffbe: return port_pins(10+a-0xffb9); case 0xffbf: return port_pins(0);
   case 0xfde7: return 0x86; /* MDCR: mode 6 */ }
   return IO(a); }

@@ -21,6 +21,7 @@ Runs the real main-processor firmware of the Kenwood TS-2000 in your web browser
 | Switch off | Press the power key. It holds long enough for the firmware to save |
 | Send Morse by hand | `[` dot, `]` dash, `\` straight key, or the buttons under Sound |
 | Record a message | Right-click 1, 2 or 3. In CW use the paddle and CLR to finish. For voice, tick "Voice recorder fitted", then hold the key and speak |
+| Have the display read aloud | Tick "Voice unit fitted" and turn the sound on. PF repeats it, PF again stops it |
 | Hold a key while switching on | Click it while the radio is off (click again to let go), then press power |
 | Control it from other software | "Serial port" in the page (Chrome or Edge, with a virtual COM port pair), or `tools/cat_server.py` |
 
@@ -77,7 +78,7 @@ Nothing reaches a real antenna: it is all numbers inside your browser.
 
 ## What works, and what doesn't
 
-Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, equalisers, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands, the Morse keyer with paddle and message memories, the voice recorder and VOX.
+Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, equalisers, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands, the Morse keyer with paddle and message memories, the voice recorder, the voice unit that reads the display aloud, and VOX.
 
 Doesn't yet: direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 

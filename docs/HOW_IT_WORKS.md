@@ -76,6 +76,13 @@ The pitch and level choices that the firmware doesn't spell out (AGC times, nois
 * Panel message `69`: 1 to 3 voice channel ready or recording, 5 to 7 Morse channel ready, 8 Morse recording, 4 voice playing, 9 Morse playing. `6A` is the queue of channels, `6B` the seconds left.
 * **VOX:** word 82 bit 8 on, word 8E gain 0 to 9. The DSP answers in bit 0 of A2, and the firmware does the delay.
 
+## Voice unit (VS-3)
+* Same clock and data pins as the recorder, highest bit first, select = output latch 2 bit 7 low. P9.1 low = busy. At power-on the firmware sends 20 and looks for a busy signal: that is how it knows the unit is there.
+* It takes one word ahead and is busy while that place is full. 20 ends the phrase, and the firmware waits until all of it is spoken before it sends 80, stop. There is no other way to interrupt it, so a stop comes at the end of a word.
+* Codes, named after the announcement table in the operating manual: 06 to 1F letters A to Z, 50 short pause, 51 pause of 200 ms, 52 high, 53 middle, 54 low, 57 enter, 60 megahertz, 64 dB, 65 dash, 67 open, 68 channel, 6A menu, 6B on, 6C off, 70 to 79 digits, 7A point, 7B VFO, 7C MR, 7E call. AA is skipped by the firmware.
+* Volume is the third digit of word 91, menu 15.
+* The voice is ours: `tools/mkvoice.py` has espeak-ng speak the words and squeezes them to 21 KB with linear prediction. On 80 random frequencies a speech recogniser (Vosk) got 97 % of the words, and never took one digit for another.
+
 ## Menus and what they do
 Every menu was stepped through its range with the `EX` command. Ranges and factory settings agree with the operating manual.
 * **Display.** Message `C0` is menu and sub-menu, `C1` the setting as a number, `78` the call signs of 62A and 62B, `79` the digits of 61C. The words are ours. Other signs: `33` bits 5 and 6 = transmit and receive equaliser, `38` bit 2 = receive aerial (menu 18), `40` / `90` = automatic simplex check, `48` = tuner at work, `65` = filter display (1 SSB, 2 AM, 3 FM, 4 CW, 5 FSK, 6 packet) with the two knob positions in `6D`.

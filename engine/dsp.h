@@ -10,7 +10,7 @@ void dsp_packet_fsk(int on);   /* 9600 baud: the packet ring then holds 24 kHz s
 extern float dsp_raw24[];      /* what each receiver's FM detector delivers, 24 kHz, in units of 5 kHz: 120 pairs a step */
 extern float dsp_txiq[]; float dsp_watts(void); u32 dcs_word(int code);
 #define TXRING 24000
-void dsp_beep(void); void dsp_dru(int op,int addr); s16*dsp_dru_mem(void); int*dsp_dru_ends(void); int dsp_dru_state(void); void dsp_dru_fit(int on); void dsp_noise(float dbm); float dsp_info(int k); float dsp_pitch(void);
+void dsp_say(int code); int dsp_say_left(void); void dsp_beep(void); void dsp_dru(int op,int addr); s16*dsp_dru_mem(void); int*dsp_dru_ends(void); int dsp_dru_state(void); void dsp_dru_fit(int on); void dsp_noise(float dbm); float dsp_info(int k); float dsp_pitch(void);
 float*dsp_stream(int i,int rate,int len,int live,double centre,float gain); void dsp_stream_set(int i,double centre,float gain,int on); u32 dsp_stream_pos(int i); void dsp_stream_seek(int i,u32 pos);
 float*dsp_station(int i,int mode,double f,float dbm,float tone,int len,int live); void dsp_station_wr(int i,u32 wr);
 #endif
