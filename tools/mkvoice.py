@@ -5,7 +5,7 @@ import numpy as np
 from scipy.signal import resample_poly,lfilter
 ES=sys.argv[1] if len(sys.argv)>1 else 'espeak-ng'; DATA=['--path='+sys.argv[2]] if len(sys.argv)>2 else []
 FS,HOP,WIN,P=12000,160,360,12   # chosen by letting a speech recogniser listen to 80 random frequencies: 3 % of the words wrong
-W={0x06+i:c+'.' for i,c in enumerate('ABCDEFGHIJKLMNOPQRSTUVWXYZ')}
+W={0x06+i:chr(65+i)+'.' for i in range(26)}
 W|={0x70+i:w for i,w in enumerate('zero one two three four five six seven eight nine'.split())}
 W|={0x52:'high',0x53:'middle',0x54:'low',0x57:'enter',0x60:'megahertz',0x64:'dee bee',0x65:'dash',0x67:'open',0x68:'channel',0x6a:'menu',0x6b:'on',0x6c:'off',0x7a:'point',0x7b:'V F O',0x7c:'M R',0x7e:'call'}
 def say(t):
