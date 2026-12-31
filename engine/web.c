@@ -12,6 +12,7 @@ u8* X(e_rom)(void){return rom;} u8* X(e_ee)(void){return eeprom;} u16* X(e_dsp2)
 int X(e_nout)(void){int n=no;no=0;return n;} int X(e_nev)(void){int n=ne;ne=0;return n;} u32 X(e_bad)(void){return bad;} int X(e_dirty)(void){int d=ee_dirty;ee_dirty=0;return d;}
 u32 X(e_us)(void){return (u32)(cpu.cyc/22);}
 static void vs3(int c){ tx(4,c); dsp_say(c); }
+u32 X(e_subpll)(void){ return sub_pll; } int X(e_subpll_n)(void){ return sub_pll_n; }
 void X(e_vs3_fit)(int on){ vs3_fit=on; }
 void X(e_reset)(void){ bad=0; no=ne=0; board_defaults(); sci_tx=tx; latch_cb=lt; beep_cb=dsp_beep; dru_cb=dsp_dru; vs3_cb=vs3; vs3_left=dsp_say_left; key=0; hw_reset(); }
 void X(e_pin)(int p,int b,int v){ set_pin(p,b,v); }

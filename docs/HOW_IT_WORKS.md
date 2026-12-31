@@ -104,6 +104,8 @@ Every menu was stepped through its range with the `EX` command. Ranges and facto
 * Menu 62E (`EX0620500` + 0 off, 1 client, 2 Commander, 3 Transporter), call signs 62A and 62B, tone 62C.
 * The firmware sets its modem to `E OFF`, `MY` call, `U SC2`, `K`. Every command is an unconnected packet to `SC2` holding plain PC commands; each answer comes back in a packet of its own. Packets from other call signs are ignored.
 * Transporter: HF on the main side; commands, answers and the Commander's voice on the UHF frequency. `MO1;` moves the sub band to the VHF frequency and sends the HF sound there. Voice needs the tone of menu 62C.
+* While HF sound goes out on 144 MHz the display shows that frequency on the sub side, but the sub receiver's tuning chip (output latch 0 bit 6, clock P1.1, data P1.2) is not rewritten: it stays on the UHF frequency, so commands are still heard.
+* A TM-D710 works as Commander: its exact packets (`PS;`, `AI0;ID;IF;FT;`, `MD3;MD;`, `RT1;RT;`, `RU00010;IF;`, `RC;`, `FT1;IF;FT;`, `FR1;IF;FT;`, `FA00014076000;IF;`, `MO1;`) were played to the firmware on the air. `FR2;`, to memory, is answered `?;`. Tested with emulators only.
 * Commander: [SUB] starts it in V1.12 (the manual says [MAIN]). It sends `PS;`, `AI0;ID;IF;FT;` and `NB;PR;AN;AC;NR;BC;NT;`, then one packet per key or dial movement.
 * Repeaters: menu 61A. The firmware keys one band when the other opens and its tone flag is set.
 

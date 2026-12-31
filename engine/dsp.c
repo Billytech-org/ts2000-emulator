@@ -139,9 +139,11 @@ static void transmit(cf*o){ float mic=0; if((s32)(tx.vw-tx.vr)>0)mic=tx.voice[tx
   if(W1(0x82)&0x200&&mode!=4){ tx.comp+=(m>tx.comp?.02f:.0004f)*(m-tx.comp); float g=1/(tx.comp+.12f); if(g>6)g=6; z.r*=g*.8f; z.i*=g*.8f; m*=g*.8f; } if(m>1){ z.r/=m; z.i/=m; }   /* transmit level control: never above full power */
   tx.mon=z.r; cf p; if(mode==3||mode==7){ tx.env+=cwedge()*(ct.cwkey-tx.env); p=(cf){tx.env,0}; o[0]=o[1]=p; } else if(mode==1||mode==2){ p=(cf){z.r,mode==2?z.i:-z.i}; static cf l; o[0]=(cf){(l.r+p.r)/2,(l.i+p.i)/2}; o[1]=p; l=p; } else if(mode>=6){ o[0]=o[1]=(cf){1,0}; } else { float v=z.r; if(mode==4&&!packet){ float e=(v-.88f*tx.pe)*1.9f; tx.pe=v; v=e; } static float lv; o[0]=txsample(mode,(lv+v)/2,1.f/IFR); o[1]=txsample(mode,v,1.f/IFR); lv=v; }
   float e=o[1].r*o[1].r+o[1].i*o[1].i; tx.lvl+=(e>tx.lvl?.05f:.0008f)*(e-tx.lvl); }
+static double txfreq(void){ return tx.f; }
 static double beep_ph,side_ph; static int beep_n; static float side;
 void dsp_beep(void){ beep_n=AFR*6/100; }
-void dsp_control(double fmain,double fsub,int open_main,int open_sub,int tx,int cwkey){ init(); if(fmain>0)rx[0].f=fmain; if(fsub>0)rx[1].f=fsub; ct.open[0]=open_main; ct.open[1]=open_sub; ct.tx=tx; ct.cwkey=cwkey; }
+static int bandno(double f){ return f<1e8?0:f<3e8?1:f<1e9?2:3; }
+void dsp_control(double fmain,double fsub,int open_main,int open_sub,int tx,int cwkey){ init(); if(fmain>0)rx[0].f=fmain; if(fsub>0)rx[1].f=fsub; ct.open[0]=open_main; ct.open[1]=open_sub; if(tx==2&&bandno(txfreq())!=bandno(rx[1].f))tx=0;   /* Sky Command sends HF sound on 144 while the sub receiver listens for commands on 430: it is not deaf then */ ct.tx=tx; ct.cwkey=cwkey; }
 void dsp_noise(float dbm){ init(); ct.floor=dbm; }
 /* n stereo samples at 12 kHz into out, and unprocessed audio of each receiver into raw (for the packet modem and recordings) */
 void dsp_run(int n,float*out,float*raw){ init(); u16 m=W1(0x83); int mm=catmode(m>>4,rx[0].f),sm=(m&15)==2?5:4;   /* DSP mode numbers to CAT mode numbers */

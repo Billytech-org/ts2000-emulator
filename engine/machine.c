@@ -36,6 +36,9 @@ static void vs3_load(void){ if(vs3_fit){ vbusy=cpu.cyc+CLK/500; pin_in[P9]&=~2; 
 static void vs3_tick(void){ if(vbusy&&cpu.cyc>=vbusy){ vbusy=0; vs3_ready(vs3_left?vs3_left():0); } }
 static void dru_update(void){ int ck=io[0x700]>>5&1,se=io[0x70d]>>5&1; if(ck&&!rck)vsh=vsh<<1|(io[0x700]>>3&1); if(ck&&!rck)rsh=(rsh>>1|(io[0x700]&8?0x8000:0))&0xffff; rck=ck; if(rsel&&!se&&dru_cb)dru_cb(rsh>>2&15,(rsh&3)<<8|rsh>>8); rsel=se; }
 int morse_key(void){ return io[0x70a]>>6&1; }   /* port B6: the key line to the DSP, down for each dot and dash, whether or not the radio transmits */
+/* ---- sub receiver's tuning chip: clock P1.1, data P1.2, 21 bits, taken over by output latch 0 bit 6. We only need to know that it was written, and with what ---- */
+u32 sub_pll; int sub_pll_n; static u32 psh; static int pck;
+static void pll_update(void){ int ck=io[0x700]>>1&1; if(ck&&!pck)psh=(psh<<1|(io[0x700]>>2&1))&0x1fffff; pck=ck; }
 static void dac_load(void){ dac_word=dsh&0xfff; dac[dac_word>>8]=dac_word; }
 static u8 port_pins(int p){ u8 d=DDRA[p]?IO(DDRA[p]):0, o=DRA[p]?IO(DRA[p]):0; return (o&d)|(pin_in[p]&~d); }
 static u8 irqflag_lvl; /* unused bits for level IRQs */
@@ -68,7 +71,7 @@ static u16 hpi_rw(int n,int cn,int rd,u16 v){ if(cn==0){ if(!rd)hpi[n].c=v; retu
 static u8 ext_rd(u32 a){ int n=a>>21; if(n==1||n==2){ static u16 l[2]; int cn=a>>1&3; if(!(a&1)) l[n-1]=hpi_rw(n-1,cn,1,0), hpi[n-1].d=l[n-1]; return a&1?l[n-1]:l[n-1]>>8; }
   if(a==0x800001)return latch_in[0]; if(a==0x800002)return latch_in[1]; return 0xff; }
 static void ext_wr(u32 a,u8 v){ int n=a>>21; if(n==1||n==2){ if(!(a&1)) hpi[n-1].hi=v; else hpi_rw(n-1,a>>1&3,0,hpi[n-1].hi<<8|v); return; }
-  if((a&0xffff00)==0xa00000){ for(int i=0;i<5;i++) if(a>>i&1){ if(trace_io&&latch_out[i]!=v) TRACE("[%.6f] LATCH%d %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,i,latch_out[i],v,cpu.pc); if(latch_cb&&latch_out[i]!=v)latch_cb(i,v); if(i==2&&(v&0x80)&&!(latch_out[2]&0x80))vs3_load(); if(i==2&&(v&8)&&!(latch_out[2]&8)){ dac_load(); TRACE("[%.6f] DAC %03x\n",(double)cpu.cyc/CLK,dac_word); } latch_out[i]=v; } } }
+  if((a&0xffff00)==0xa00000){ for(int i=0;i<5;i++) if(a>>i&1){ if(trace_io&&latch_out[i]!=v) TRACE("[%.6f] LATCH%d %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,i,latch_out[i],v,cpu.pc); if(latch_cb&&latch_out[i]!=v)latch_cb(i,v); if(i==0&&(v&0x40)&&!(latch_out[0]&0x40)&&(psh&3)==1){ sub_pll=psh; sub_pll_n++; } if(i==2&&(v&0x80)&&!(latch_out[2]&0x80))vs3_load(); if(i==2&&(v&8)&&!(latch_out[2]&8)){ dac_load(); TRACE("[%.6f] DAC %03x\n",(double)cpu.cyc/CLK,dac_word); } latch_out[i]=v; } } }
 /* ---- SCI ---- */
 static const u16 SCB[4]={0xff78,0xff80,0xff88,0xfdd0};
 static struct { u8 q[8192]; int h,t; s32 rxc,txc; u8 sh; int busy; } sci[4];
@@ -149,7 +152,7 @@ static void io_wr(u32 a,u8 v){ a&=0xffff; sync(); hw_poke(); u8 o=IO(a); if(a>=0
   if(a==0xff98){ IO(a)=(o&v&0x80)|(v&0x7f); if((v&0x20)&&!(o&0x20))adct=266; return; }
   IO(a)=v;
   if(a==0xfde5) intm2=(v>>4&3)==2;
-  if(a==0xff00){ dac_update(); dru_update(); }
+  if(a==0xff00){ pll_update(); dac_update(); dru_update(); }
   if(a==0xff0d) dru_update();
   if(a==0xff06||a==0xff0d){ ee_update(); if(a==0xff0d&&(v&4)&&!(o&4)) dsp_boot(); }
   if(trace_io>1&&o!=v&&((a>=0xff00&&a<=0xff0f)||(a>=0xfe30&&a<=0xfe3f))) TRACE("[%.6f] IO %04x %02x->%02x pc=%05x\n",(double)cpu.cyc/CLK,a,o,v,cpu.pc); }
