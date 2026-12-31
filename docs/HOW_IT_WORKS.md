@@ -64,6 +64,10 @@ The pitch and level choices that the firmware doesn't spell out (AGC times, nois
 * It answers with panel message `64`: 1 checksum (text in `3D`), 2 auto-mode editor (point number in `3E`), 3 full reset question, 4 partial reset question, 0 finished. The words on a real display come from the panel CPU, which we don't have, so ours are our own.
 * The demonstration is bit 2 of panel message `70`, kept in the settings memory at 00B5 bit 7. A blank settings memory comes up with it set.
 
+## The page and the engine
+* The engine runs in a worker and sends the page an update about 60 times a second. The page answers each one. With four unanswered the engine waits and collects, so a slow computer shows the present, not what happened 20 seconds ago. Only old sound is thrown away.
+* Panel message `35` says which source is in use; while a menu is open it says menu set A (1) or B (2). `61` is the cursor position in a text entry. Up to 0.10.1 we took `61` for the menu set and always showed A.
+
 ## 1.2 GHz
 * Input latch 0, bit 4 = unit fitted. Without it the firmware refuses everything above 1240 MHz. Latch 4: 40 send, 80 receive. The sub receiver doesn't cover the band.
 * The spectrum is turned over, as on 430 MHz. Automatic frequency control (ALT) is panel message `32` bit 4.

@@ -82,7 +82,7 @@ function draw(P,st){ tick++; const b=(k,i=0)=>P[k]&&P[k].length>i?P[k][i]:0, w=k
   S('nr',x33&3); S('nr1',x33&1); S('nr2',x33&2); S('snr',x33&4); S('snr1',x33&4); S('bc',x33&8); S('mbc',x33&16); S('an',x33&128); S('agc',x34&1); S('rit',x34&4); S('xit',x34&8); S('flk',x34&16); S('alk',x34&32); S('lock',x34&48); S('trace',sat&&x34&64); S('trr',sat&&x34&128);
   S('nb',x38&64); S('eq',x33&96); S('eqt',x33&32); S('eqr',x33&64); S('star',0); S('satl',sat);
   const rv=b(0x35),spl=rv===0x13||rv===0x12||b(0x36)===0x12&&!sat; S('split',spl); const rx=spl?(b(0x36)===0x12?2:1):rv; 
-  S('vA',menu?b(0x61)===0:rx===1||spl); S('vB',menu?b(0x61)!==0:rx===2||spl); S('vM',mem&&!menu); S('lA',!menu&&rx===1); S('rA',!menu&&(spl?rx===2:rx===1)); S('lB',!menu&&rx===2); S('rB',!menu&&(spl?rx===1:rx===2)); S('lM',mem&&!menu); S('rM',mem&&!menu);
+  S('vA',menu?(rv&3)===1:rx===1||spl); S('vB',menu?(rv&3)===2:rx===2||spl);   /* in menu mode 35 carries the menu set */ S('vM',mem&&!menu); S('lA',!menu&&rx===1); S('rA',!menu&&(spl?rx===2:rx===1)); S('lB',!menu&&rx===2); S('rB',!menu&&(spl?rx===1:rx===2)); S('lM',mem&&!menu); S('rM',mem&&!menu);
   freq('d','p',A?f:0,A&&ent?s(0x3d).replace(/-/g,'-'):null);
   const offs=x34&12?s(0x8d):''; if(offs.trim()&&A){ const o=offs.trim(); freq('e','q',0,((o[0]==='-'?'-':'')+o.replace(/\D/g,'').slice(0,4)).padStart(9)); S('q0',0); S('q3',0); S('q6',1); } else freq('e','q',A?g:0);
   const sc=s(0x8c); S('smch',sc.trim()); num('sm','a',A?sc[0]:' '); num('sm','b',A?sc[1]:' '); S('smc1',0); S('smc2',0); S('ss',g); for(let i=0;i<16;i++) S('t'+i,i<b(0x56));

@@ -8,7 +8,7 @@ Runs the real main-processor firmware of the Kenwood TS-2000 in your web browser
 
 ## Use it
 
-1. Open `ts2000-emulator.html` in Chrome or Edge. It is one file and works offline. (Tested in Chromium. Firefox and Safari haven't been tried.)
+1. Open `ts2000-emulator.html` in Chrome, Edge, Firefox or Safari. It is one file and works offline. (Tested in Chromium, Firefox and WebKit, the engine inside Safari. A real Safari on a Mac or iPhone hasn't been tried by us.)
 2. Choose your updater, V1.00 to V1.12 (`TS2K_112.zip`, for example). The .zip, .exe or .cab all work.
 3. The radio switches itself on.
 
@@ -100,6 +100,7 @@ Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.
     python3 tests/signal_test.py TS2K_112.zip OUTDIR     # signals through the whole radio, in a browser
     python3 tests/air_test.py TS2K_112.zip OUTDIR        # two radios talking to each other
     python3 tests/ui_test.py TS2K_112.zip OUTDIR      # the page, clicked through in a browser
+    python3 tests/browsers_test.py TS2K_112.zip OUTDIR firefox    # or webkit
     python3 tests/memory_test.py TS2K_112.zip OUTDIR    # Morse and voice messages
     python3 tests/power_test.py TS2K_112.zip OUTDIR     # keys held at power-on
     python3 tests/theme_test.py OUTDIR [TS2K_112.zip] # themes and own colours
