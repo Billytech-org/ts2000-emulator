@@ -8,4 +8,7 @@ limit tables are reconstructions, and the S-meter calibration is made up.
 Kenwood and TS-2000 are trademarks of JVCKENWOOD Corporation, used only to say which radio this program emulates.
 This project is not affiliated with, endorsed by or supported by JVCKENWOOD.
 
+The driver for RTL-SDR sticks (web/vendor/webrtlsdr) is webrtlsdr 3.0.7 by Jacobo Tarrio, copyright Jacobo Tarrio
+Barreiro and Google Inc., Apache License 2.0. Its licence is in that folder, and its files are unchanged.
+
 The words of the voice unit (engine/voice.h) were spoken by espeak-ng and compressed by tools/mkvoice.py. No part of espeak-ng is included.

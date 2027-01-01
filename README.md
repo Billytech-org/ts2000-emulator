@@ -47,8 +47,19 @@ On Windows you can install it as a program: `ts2000-emulator-setup-VERSION.exe` 
 
 Press **Turn on sound**, then pick a station under **Tune to**. A practice band of 13 made-up stations is on the air: Morse, voice-like SSB, AM, FM with and without tones, packet and a DX cluster. You can add your own, all at the same time:
 
-* up to four **IQ recordings** (two-channel WAV, 24 kHz to several MHz wide) or **live IQ** from a sound card. Each covers its own piece of spectrum, so the main and sub receivers can listen to different ones;
+* up to four **IQ recordings** (two-channel WAV, 24 kHz to several MHz wide) or **live IQ** from a sound card, or **an RTL-SDR stick** (see below). Each covers its own piece of spectrum, so the main and sub receivers can listen to different ones;
 * up to three **sound files**, or a **live sound input**, sent as FM, SSB or AM stations.
+
+### An RTL-SDR stick
+
+Press **Connect an RTL-SDR stick**, pick it in the browser's list, and the radio hears what the stick's antenna hears. The stick follows the dial of the main or the sub receiver, 240 kHz wide. It only receives: nothing you do here transmits.
+
+* Chrome or Edge on a computer. Firefox and Safari have no WebUSB.
+* RTL2832U sticks with an R820T, R860 or R828D tuner. Most start at about 29 MHz. An RTL-SDR Blog V4 should do short wave by itself, and a V3 with **Direct sampling, Q**; neither has been tried.
+* On Windows the stick needs the WinUSB driver, as for other SDR programs (Zadig installs it). On Linux the television driver may hold the stick: `sudo modprobe -r dvb_usb_rtl28xxu`.
+* **ppm** corrects a stick that is off frequency. Cheap ones can be 60 ppm out, which is 27 kHz on 70 cm.
+* The S-meter isn't calibrated. It is set so that the stick's own noise sits near the bottom.
+* The practice stations switch off when you connect, so you don't mistake them for real ones.
 
 Sound goes to any output you choose, with main on the left and sub on the right if you set menu 16 that way, and can be recorded. Data goes out of the radio's own PC port: radio commands, or decoded packets as text or KISS ("Talk to the packet modem").
 
@@ -80,7 +91,7 @@ Nothing reaches a real antenna: it is all numbers inside your browser.
 
 Works: every key and knob, both displays, menus, memories, both receivers at once, all modes, filters, AGC, RF gain, noise reduction, notch, equalisers, squelch, CTCSS and DCS, S-meters, transmitting in every mode, satellite mode, Sky Command II+, repeaters, scanning, packet at 1200 and 9600 baud with and without connections, packet cluster tune, PC commands, the Morse keyer with paddle and message memories, the voice recorder, the voice unit that reads the display aloud, and VOX.
 
-Doesn't yet: direct connection of SDR receivers. The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
+The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
 Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.07 and 1.11 are recognised by Kenwood's published checksums but haven't been tried.
 
