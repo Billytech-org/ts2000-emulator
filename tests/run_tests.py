@@ -3,7 +3,7 @@
 import sys,tempfile,pathlib,subprocess; sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent.parent/'tools'))
 from radio import Radio,ROOT,ENGINE,ROMS
 from concurrent.futures import ThreadPoolExecutor
-SUM={'102':'BB7D','103':'4611','105':'1D3F','106':'AF27','108':'8119','109':'8BC9','110':'5355','112':'EFBA'}   # Kenwood's published revision history
+SUM={'102':'BB7D','103':'4611','104':'BDEF','105':'1D3F','106':'AF27','108':'8119','109':'8BC9','110':'5355','111':'2BF7','112':'EFBA'}   # Kenwood's published revision history
 tmp=pathlib.Path(tempfile.mkdtemp()); T=[]
 def test(f): T.append(f); return f
 def eq(a,b,m=''): assert a==b,f'{m} got {a!r}, want {b!r}'

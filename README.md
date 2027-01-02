@@ -93,7 +93,7 @@ Works: every key and knob, both displays, menus, memories, both receivers at onc
 
 The signal processing is our own program obeying Kenwood's firmware, because Kenwood's updater doesn't contain theirs. So it shows how the radio behaves, not how well it hears. The band limits are a reconstruction, and nothing has been checked against a real radio yet.
 
-Checked with V1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.10 and 1.12. V1.00, 1.04, 1.07 and 1.11 are recognised by Kenwood's published checksums but haven't been tried.
+Checked with V1.02 to 1.06 and V1.08 to 1.12. V1.00 and 1.07 are recognised by Kenwood's published checksums but haven't been tried.
 
 ## Build it
 
